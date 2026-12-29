@@ -1,0 +1,12 @@
+node_modules/
+dist/
+private/
+qa/
+*.local
+*.log
+.vite/
+Ambervale-candidate.html
+Ambervale.html
+Ambervale-preview.mp4
+*.zip
+
