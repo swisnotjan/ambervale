@@ -14,6 +14,7 @@ npm run qa:access
 npm run qa:routes
 npm run qa:completion
 npm run qa:graphics
+npm run qa:travel
 npm run format:check
 ```
 
@@ -26,6 +27,7 @@ The scripts write local diagnostics to `qa/` and `private/`. Those directories a
 | `npm run smoke` | Launch, on-demand media, sound, auto pickup, upgrades, crafting, import, reset, reload and touch rotation with the network disabled |
 | `npm run qa:compat` | Static subdirectory, worker and storage fallbacks, graphics errors, two tabs competing for one save and keyboard navigation |
 | `npm run qa:photo` | Zoom, pan, two exported PNGs, idle controls, shortcuts and return to harvest on desktop and touch |
+| `npm run qa:travel` | Reopens all five landscapes, verifies the mesh bounds and index counts, checks the memory budget and times repeat visits. Runs with keyboard shortcuts and map taps. |
 | `npm run qa:graphics` | Uses the QA build to cycle five regions and all lighthouse lenses. Interrupts WebGL in the grove, in a friend's game and in the harbor. Checks renderer errors, the recovered image, harvesting and saving on low and high quality |
 | `npm run qa:offline` | An interrupted install, retry, a server shutdown, a cold offline launch, saved progress, music and audio byte ranges |
 | `npm run qa:check` | Builds a separate test edition and checks collection physics, sparks, timed plants, all regions, audio and rendering changes, workshop controls, festival unlocks and 33 viewport sizes |
@@ -62,6 +64,8 @@ The postgame check starts at the real campaign export. It meets five animals, co
 - The accelerated keyboard campaign reached the beacon and restored its save after 17,650 hits, 2,160 aimed sparks, 234 plants and 11,887 crafted batches. The game clock recorded 5,251 seconds. This is accelerated game time.
 - The updated trade board took that same save from 17,650 to 19,859 hits for its first 25 deliveries. All five tools reached rank eight at 20,248 hits. The player reached level 42 with the eleven launch milestones.
 - A separate 2.0 keyboard run started from the earlier 18,030-hit export with all five tools at rank eight. The test reloaded at 45 shipments and reached the last building at 150,247 hits, 13,966 aimed sparks, 2,007 wild plants and 44,342 seconds of accelerated game time. It completed all 125 shipments and all 125 curio stars. This route started before the price adjustment on the request board.
+- Continuing that same session, the fleet completed five voyages from each of the five districts. The final reload kept 50 buildings, 25 voyages, all 66 spent skill points, 187,515 hits, 16,981 sparks and 2,521 wild plants. The accelerated clock showed 55,442 seconds. The harbor and bag both reopened from this checkpoint.
+- The save from the last building was also used to craft First bloom and Golden hour with earned supplies. Installing the faster travel update over that version retained both lenses, the selected sunset, all five districts and the remaining resources after an interrupted install and a successful retry.
 - The 2.1 download ships with 181 media files. At the first oak Chromium and Firefox had created 25 media URLs, and the Windows WebKit test port had created 13. The other files stayed encoded until first use. Both the native decoder and the older browser fallback reproduced all 181 files byte for byte in Chromium.
 - The live Pages check compared all 193 public game files to the build. After installing offline play from Settings, the test cleared the browser's HTTP cache, cut the network and reloaded. The 191 saved files covered progress, the valley map, music and requests for parts of the recordings.
 - The 1.0 offline upgrade check covered both a new player and a finished profile with 15,176 hits. It retained every previously owned material and the tool and skill levels. Two 2.0 cases retained the five districts, their construction progress and the active project. One had 25 shipments and 30,717 hits, the other 75 shipments and 78,879 hits.
@@ -71,6 +75,19 @@ The postgame check starts at the real campaign export. It meets five animals, co
 - Each graphics run completed 30 visits to Amberport and 180 previews. Geometry, texture and program counts stabilized after the first circuit. Before the fix, leaving the harbor after a WebGL interruption attempted to delete objects belonging to the previous context. Both quality settings now recover through all three interruptions without that error.
 
 See [Balance](balance.md) for controlled experiments and estimated run lengths. [The 1.0 browser results](https://github.com/swisnotjan/ambervale/blob/v1.0.0/docs/testing.md) refer to the launch economy.
+
+## Returning to a region
+
+Late orders often send the player back and forth. The [travel test](../tools/travel.mjs) starts in the fields after the beacon and uses the same sequence of visits with each build. It measures from the start of the travel transition until the landscape is playable again. The shorter component is time inside the world loader. The numbers below are medians of repeated visits in Chromium. They include no time spent choosing a destination.
+
+| Route | Visits / returns | Return before | Return after | World loader before | World loader after | Terrain reused |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Five regions, keyboard | 19 / 15 | 612 ms | 264 ms | 352 ms | 7 ms | 15 of 15 |
+| Touch map, short trips | 11 / 7 | 548 ms | 264 ms | 297 ms | 7 ms | 5 of 7 |
+
+The renderer releases GPU buffers on departure and keeps a bounded set of terrain arrays while the tab is visible. The observed peaks were 121.7 MiB on the desktop route and 35.9 MiB on the touch route. A different restoration state invalidates the region. The game also discards these arrays when the tab is hidden or the graphics context is lost. Devices reporting 2 GiB of RAM or less skip this cache.
+
+On drivers supporting parallel shader compilation, the game prepares the waterfall and reflection shaders before the first river visit. The [graphics test](../tools/graphics.mjs) also checks the memory cap on each circuit and checks that every simulated context loss clears the cache. Neither test sets a minimum frame rate.
 
 ## Captures
 

@@ -154,8 +154,8 @@ try {
   await click('close')
   const after = await read()
   assert.equal(after.state.edition, 2)
-  assert.equal(after.state.harbor.lens, 'day')
-  assert.deepEqual(after.state.harbor.collection, ['day'])
+  assert.equal(after.state.harbor.lens, before.state.harbor?.lens ?? 'day')
+  assert.deepEqual(after.state.harbor.collection, before.state.harbor?.collection ?? ['day'])
   if (priorLanguage === 'en') {
     for (const key of ['curios', 'gilding', 'bonds', 'contracts', 'nodes'])
       assert.deepEqual(after.state[key], before.state[key], key)

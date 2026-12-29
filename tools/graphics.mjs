@@ -37,6 +37,8 @@ async function sample(label) {
       programs: info.programs.length,
       nodes: document.querySelectorAll('*').length,
       models: g.world.models.size,
+      parked: g.world.terrainCache.byteLength,
+      budget: g.world.terrainCache.budget,
       drawCalls: info.render.calls,
       zone: g.sim.s.zone,
       port: g.port.active,
@@ -47,6 +49,7 @@ async function sample(label) {
     }
   })
   assert.equal(snap.error, 0)
+  assert(snap.parked >= 0 && snap.parked <= snap.budget)
   assert.equal(snap.stage, 30)
   assert.equal(snap.visible, true)
   assert.equal(snap.lens, 'lanterns')
@@ -103,6 +106,7 @@ async function contextRoundTrip(name) {
   await frame(18)
   await shot(name + '-after')
   const v = await sample(name)
+  assert.equal(v.parked, 0, 'Detached meshes survived a context release')
   assert(v.geometries > 7 && v.textures >= 3 && v.drawCalls > 0)
   const picture = await page.screenshot()
   const rgb = await sharp(picture)
@@ -170,6 +174,7 @@ try {
       round: n + 1,
       time: Math.round((Date.now() - t) / 100) / 10,
       byRegion,
+      parkedMiB: Math.round(snap.parked / 104857.6) / 10,
       ...usage,
       geo: snap.geometries,
       textures: snap.textures,

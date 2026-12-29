@@ -3,6 +3,7 @@ import { Builder, STEM } from './model'
 import { boulder } from './nature'
 import { PI, TAU, hash } from './math'
 import type { Stage } from './set'
+import type { Lighting } from './light'
 import { reflection } from './sky'
 
 const vert = `varying vec3 wp;
@@ -178,6 +179,7 @@ function watercourse(brook: boolean) {
   return geo
 }
 export class Water {
+  private prepared?: boolean
   private lineEnd = new T.Vector3()
   private linePoints = new T.BufferAttribute(new Float32Array(11 * 3), 3).setUsage(T.DynamicDrawUsage)
   private line = new T.Line(
@@ -219,7 +221,21 @@ export class Water {
     this.mesh.renderOrder = 1
     scene.add(this.mesh, this.chute, this.line)
   }
+  prepare(light: Lighting, camera: T.Camera) {
+    if (this.prepared === light.cached) return
+    const preview = new T.Scene()
+    preview.add(
+      new T.Mesh(this.channel, this.mat),
+      this.chute.clone(),
+      this.line.clone(),
+      new T.Mesh(this.brook, this.brookMat),
+    )
+    light.prepare(preview, camera)
+    this.prepared = light.cached
+  }
   releaseGraphics() {
+    this.prepared = undefined
+    this.mat.dispose()
     this.brook.dispose()
     this.channel.dispose()
     this.brookMat.uniforms.speck.value.dispose()

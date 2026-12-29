@@ -18,6 +18,21 @@ export const LIGHT = 255,
   STEM = 93
 const cubeSides = [0, 1, 2, 3, 4, 5]
 const all = [1, 1, 1, 1]
+
+export function quadIndex(n: number) {
+  const ind = n * 4 > 65535 ? new Uint32Array(6 * n) : new Uint16Array(6 * n)
+  for (let i = 0; i < n; i++) {
+    let m = i * 6,
+      k = i * 4
+    ind[m++] = k
+    ind[m++] = k + 1
+    ind[m++] = k + 2
+    ind[m++] = k
+    ind[m++] = k + 2
+    ind[m] = k + 3
+  }
+  return new T.BufferAttribute(ind, 1)
+}
 /** Merges many timber pieces, plants, tiles and solid voxel shells into one indexed draw. */
 export class Builder {
   private p: Float32Array
@@ -200,26 +215,33 @@ export class Builder {
       }
       this.count = out
     }
+    return this.assemble(false)
+  }
+  finishTerrain() {
+    return this.assemble(true)
+  }
+  private assemble(terrain: boolean) {
     const g = new T.BufferGeometry(),
       n = this.count
-    const attr = (name: string, data: Float32Array | Uint8Array | Int8Array, len: number, norm = false) =>
-      g.setAttribute(name, new T.BufferAttribute(data.slice(0, n * 4 * len), len, norm))
+    // Terrain already fills its preallocated arrays. Transfer their views directly,
+    // but trim spare capacity if the builder had to grow to accommodate a new prop.
+    const keep = terrain && n * 12 >= this.p.length * 0.94
+    const attr = (name: string, data: Float32Array | Uint8Array | Int8Array, len: number, norm = false) => {
+      const end = n * 4 * len
+      g.setAttribute(name, new T.BufferAttribute(keep ? data.subarray(0, end) : data.slice(0, end), len, norm))
+    }
     attr('position', this.p, 3)
     attr('normal', this.n, 3, true)
     attr('paint', this.c, 4, true)
-    const ind = n * 4 > 65535 ? new Uint32Array(6 * n) : new Uint16Array(6 * n)
-    for (let i = 0; i < n; i++) {
-      let m = i * 6,
-        k = i * 4
-      ind[m++] = k
-      ind[m++] = k + 1
-      ind[m++] = k + 2
-      ind[m++] = k
-      ind[m++] = k + 2
-      ind[m] = k + 3
-    }
-    g.setIndex(new T.BufferAttribute(ind, 1))
-    g.computeBoundingSphere()
+    g.setIndex(quadIndex(n))
+    if (terrain) {
+      // The ground always surrounds the origin. One pass gives a conservative
+      // radius, even with a restored landmark or an outlying piece of scenery.
+      let r2 = 0
+      const p = this.p
+      for (let i = 0; i < n * 12; i += 3) r2 = Math.max(r2, p[i] ** 2 + p[i + 1] ** 2 + p[i + 2] ** 2)
+      g.boundingSphere = new T.Sphere(new T.Vector3(), Math.sqrt(r2))
+    } else g.computeBoundingSphere()
     this.p = new Float32Array(0)
     this.n = new Int8Array(0)
     this.c = new Uint8Array(0)

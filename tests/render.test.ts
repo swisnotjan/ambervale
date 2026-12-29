@@ -4,6 +4,8 @@ import { Scene, MeshBasicMaterial } from 'three'
 import { zones } from '../src/sim/contract.ts'
 import { sculpt, unpackMesh, type Prepared } from '../src/render/source.ts'
 import { Festival } from '../src/render/festival.ts'
+import { Stage } from '../src/render/set.ts'
+import { TerrainCache, terrainBudget } from '../src/render/terrain-cache.ts'
 
 test('all twenty source meshes in both detail modes have valid bounds, indices and wear masks', () => {
   for (const zone of zones)
@@ -62,4 +64,56 @@ test('switching or hiding garlands releases exactly one scene object', () => {
   assert.equal(festival.visible, false)
   assert.equal(scene.children.length, 0)
   material.dispose()
+})
+
+function landscape(zone: (typeof zones)[number], restored: boolean, count = 3) {
+  const stage = new Stage(zone, restored, 123, count)
+  for (let i = 0; i < count; i++) stage.b.tile((i % 200) - 100, i % 3, Math.floor(i / 200), 2, 1, 0x437281)
+  return { stage, surface: stage.b.finishTerrain(), actors: [] }
+}
+
+test('a region round trip keeps the original faces, large and small indices and terrain bounds', () => {
+  const cache = new TerrainCache(terrainBudget(8, false))
+  for (const n of [3, 17000]) {
+    const data = landscape('forest', true, n)
+    const index = data.surface.index!.array.slice()
+    const p = data.surface.attributes.position.array
+    const radius = data.surface.boundingSphere!.radius
+    for (let i = 0; i < p.length; i += 3) assert(Math.hypot(p[i], p[i + 1], p[i + 2]) <= radius + 1e-8)
+    data.surface.dispose()
+    cache.keep(data)
+    assert.equal(data.surface.index, null)
+    assert(cache.byteLength > 0)
+    const back = cache.take('forest', true)!
+    assert.equal(back.stage, data.stage)
+    assert.equal(back.surface.attributes.position.array, p)
+    assert.deepEqual(back.surface.index!.array, index)
+    assert.equal(cache.byteLength, 0)
+  }
+})
+
+test('terrain is evicted on restoration, a tight memory budget, and page or context release', () => {
+  const cache = new TerrainCache(500_000)
+  cache.keep(landscape('mine', false))
+  assert.equal(cache.take('mine', true), undefined)
+  assert.equal(cache.byteLength, 0)
+  cache.keep(landscape('meadow', true))
+  cache.keep(landscape('snow', false))
+  assert.equal(cache.take('meadow', true), undefined)
+  assert(cache.take('snow', false))
+  cache.keep(landscape('mine', true, 5000))
+  assert.equal(cache.byteLength, 0)
+  const mesh = landscape('forest', true, 3000)
+  cache.keep({ ...landscape('snow', true), source: [1, mesh.surface] })
+  const snow = cache.take('snow', true)!
+  assert(snow && !snow.source)
+  cache.keep(landscape('river', false))
+  cache.clear()
+  assert.equal(cache.byteLength, 0)
+  assert.equal(cache.take('river', false), undefined)
+  const tiny = new TerrainCache(terrainBudget(2, false))
+  tiny.keep(landscape('river', false))
+  assert.equal(tiny.byteLength, 0)
+  assert(terrainBudget(undefined, true) < terrainBudget(4, false))
+  assert(terrainBudget(4, false) < terrainBudget(8, false))
 })

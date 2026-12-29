@@ -314,6 +314,7 @@ export class Adventure {
       this.persist()
     })
     on('pagehide', () => {
+      this.world.terrainCache.clear()
       this.persist()
       this.audio.suspend()
     })
@@ -326,6 +327,7 @@ export class Adventure {
     })
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        this.world.terrainCache.clear()
         this.stop()
         this.persist()
         this.audio.suspend()

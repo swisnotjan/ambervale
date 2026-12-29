@@ -495,6 +495,19 @@ export class Lighting {
     })
     this.shadowDirty = true
   }
+  /** Compile for the same output color space as the live landscape. Leave
+   * synchronous-only drivers alone so a preview cannot stall the current scene. */
+  prepare(scene: T.Scene, camera: T.Camera) {
+    const gl = this.gl
+    if (!gl.extensions.has('KHR_parallel_shader_compile') || gl.getContext().isContextLost()) return
+    const previous = gl.getRenderTarget()
+    try {
+      gl.setRenderTarget(this.cached ? null : this.beauty)
+      gl.compile(scene, camera)
+    } finally {
+      gl.setRenderTarget(previous)
+    }
+  }
   draw(scene: T.Scene, cam: T.OrthographicCamera, t: number, wind: number, flash: number, cycle: number) {
     const gl = this.gl,
       c = this.common,

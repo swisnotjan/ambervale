@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Lighting, type Quality } from './light'
 import { Stage, type Actor } from './set'
+import { TerrainCache, terrainBudget } from './terrain-cache'
 import { forest } from './land'
 import { cave, seams } from './mine'
 import { ridge } from './ridge'
@@ -49,6 +50,12 @@ export class World {
   surface!: T.Mesh
   hero = new T.Mesh()
   private models = new Map<number, T.BufferGeometry>()
+  readonly terrainCache = new TerrainCache(
+    terrainBudget(
+      (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      matchMedia('(pointer:coarse)').matches,
+    ),
+  )
   private special = new T.Mesh()
   private actors: { a: Actor; m: T.Mesh }[] = []
   private tremor = 0
@@ -119,6 +126,7 @@ export class World {
     this.resize()
   }
   releaseGraphics() {
+    this.terrainCache.clear()
     this.light.dispose()
     this.light.releaseScene(this.scene)
     // Drop buffers for pooled models that may be outside the scene graph.
@@ -179,6 +187,9 @@ export class World {
   }
   load(zone: Zone, variant: number, restored = false) {
     this.loot.flush()
+    if (zone === 'river') this.water.prepare(this.light, this.camera)
+    // Remove the destination before parking the current region, even on a one-entry phone cache.
+    const reuse = this.terrainCache.take(zone, restored)
     if (this.surface) {
       this.scene.remove(this.surface)
       this.surface.geometry.dispose()
@@ -186,28 +197,40 @@ export class World {
         m.geometry.dispose()
         this.scene.remove(m)
       })
+      if (this.stage.zone !== zone) {
+        this.terrainCache.keep({
+          stage: this.stage,
+          surface: this.surface.geometry,
+          actors: this.actors.map(({ m }) => m.geometry),
+          source: [...this.models].find(([, model]) => model === this.hero.geometry),
+        })
+      }
       this.actors = []
       this.models.forEach((g) => g.dispose())
       this.models.clear()
     }
-    const s = new Stage(zone, restored, 610491 + zones.indexOf(zone) * 9567)
+    const s = reuse?.stage ?? new Stage(zone, restored, 610491 + zones.indexOf(zone) * 9567)
     this.stage = s
     this.visitor.load(zone, this.still)
-    if (zone === 'mine') cave(s)
-    else if (zone === 'meadow') fields(s)
-    else if (zone === 'river') river(s)
-    else if (zone === 'snow') ridge(s)
-    else forest(s)
-    if (zone === 'forest' || zone === 'river') shore(s)
+    if (!reuse) {
+      if (zone === 'mine') cave(s)
+      else if (zone === 'meadow') fields(s)
+      else if (zone === 'river') river(s)
+      else if (zone === 'snow') ridge(s)
+      else forest(s)
+      if (zone === 'forest' || zone === 'river') shore(s)
+    } else if (reuse.source?.[0] === variant) {
+      this.models.set(variant, reuse.source[1])
+    }
     this.water.show(s)
     this.weather.set(zone, s.lamps)
     this.light.atmosphere(zone, s.ao, s.lamps, this.lens)
-    this.surface = new T.Mesh(s.b.finish(), this.light.world)
+    this.surface = new T.Mesh(reuse?.surface ?? s.b.finishTerrain(), this.light.world)
     this.surface.layers.enable(1)
     this.surface.layers.enable(2)
     this.scene.add(this.surface)
-    for (const a of s.actors) {
-      const m = new T.Mesh(a.model.finish(), this.light.world)
+    for (const [i, a] of s.actors.entries()) {
+      const m = new T.Mesh(reuse?.actors[i] ?? a.model.finish(), this.light.world)
       m.position.set(...a.p)
       m.rotation.y = a.yaw
       m.scale.setScalar(a.scale)
@@ -643,6 +666,10 @@ export class World {
       this.parallax.lerp(this.motion ? this.pointer : new T.Vector2(), 1 - Math.exp(-dt * 3.2))
     this.screenShift = mix(this.screenShift, this.targetOffset, this.motion ? 1 - Math.exp(-dt * 11) : 1)
     this.updateCamera()
+    // The fields precede Stillwater. On an advanced save we can also warm the
+    // river programs in another region once the current scene is on screen.
+    if (this.time > 1 && (this.zone === 'meadow' || this.stage.restored))
+      this.water.prepare(this.light, this.camera)
     this.water.tick(this.still, dt, lenses.indexOf(this.lens))
     this.visitor.update(this.still, dt, this.motion, this.sightseeing ? 18 : this.width / this.scale)
     this.weather.update(dt, wind, this.time, this.gl.getPixelRatio() * this.scale * this.camera.zoom)
