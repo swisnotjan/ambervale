@@ -22,16 +22,43 @@ for (const dir of ['audio', 'art']) {
       files[file] = read(file, 'base64')
     }
 }
+// Keep the base64 outside the module. Parsing the recordings as JavaScript
+// can hold up the very first frame for several seconds in WebKit.
+const media = Object.entries(files).map(([name, data]) => {
+  if (!/^(art|audio)\/[\w.-]+$/.test(name)) throw Error('Unexpected media name ' + name)
+  return `<i data-file="${name}">${data}</i>`
+})
 const prelude = `
-  const media=${JSON.stringify(files)};
-  const index=window.amberAssets={};
-  for(const [name,base64] of Object.entries(media)){
-    const s=atob(base64),data=new Uint8Array(s.length);
-    for(let i=0;i<data.length;i++)data[i]=s.charCodeAt(i);
-    const type=name.endsWith('.mp3')?'audio/mpeg':'image/webp';
-    index[name]=URL.createObjectURL(new Blob([data],{type}));
-    delete media[name]
-  }
+  <template id="recordings">${media.join('')}</template>
+  <script>
+  (() => {
+    const index = window.amberAssets = Object.create(null);
+    function bytes(encoded) {
+      if (Uint8Array.fromBase64) return Uint8Array.fromBase64(encoded);
+      const s = atob(encoded), data = new Uint8Array(s.length);
+      for (let i=0; i<data.length; i++) data[i] = s.charCodeAt(i);
+      return data;
+    }
+    function register(name, encoded) {
+      Object.defineProperty(index, name, {enumerable: true, configurable: true, get() {
+        const type = name.endsWith('.mp3') ? 'audio/mpeg' : 'image/webp';
+        const url = URL.createObjectURL(new Blob([bytes(encoded)], {type}));
+        Object.defineProperty(index, name, {value: url, enumerable: true});
+        return url;
+      }});
+    }
+    const media = document.getElementById('recordings');
+    for (const el of media.content.children) register(el.dataset.file, el.textContent);
+    media.content.replaceChildren();
+    media.remove();
+  })();
+  </script>
+  <script type="module">
+  // Let the browser paint the loading screen before constructing the first scene.
+  if (!document.hidden) await new Promise(resolve => {
+    const fallback = setTimeout(resolve, 150);
+    requestAnimationFrame(() => { clearTimeout(fallback); setTimeout(resolve, 0) });
+  });
 `
 const html = read('index.html')
   .replace(/<script type="module"[^>]*><\/script>/, '')
@@ -42,9 +69,8 @@ const html = read('index.html')
     () =>
       '<script type="text/plain" id="third-party-licenses">' +
       read('THIRD_PARTY.txt').replaceAll('</script', '<\\/script') +
-      '</script><script>' +
+      '</script>' +
       prelude +
-      '</script><script type="module">' +
       src.replaceAll('</script', '<\\/script') +
       '</script></body>',
   )

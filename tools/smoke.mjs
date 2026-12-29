@@ -59,12 +59,20 @@ for (const touch of modes) {
     })
   try {
     await observe()
+    // Exercise older browsers that still need the atob path.
+    if (touch)
+      await page.addInitScript(() => {
+        delete Uint8Array.fromBase64
+      })
     await go()
     await imageCheck()
     const result = await page.evaluate(() => ({
       debug: !!window.game,
       assets: Object.keys(window.amberAssets).length,
-      local: Object.values(window.amberAssets).every((k) => k.startsWith('blob:')),
+      warm: Object.values(Object.getOwnPropertyDescriptors(window.amberAssets)).filter((d) =>
+        d.value?.startsWith('blob:'),
+      ).length,
+      portable: !document.getElementById('recordings'),
       english:
         document.documentElement.lang === 'en' &&
         document.fonts.check('700 18px Lora', 'Amber Grove') &&
@@ -72,7 +80,8 @@ for (const touch of modes) {
       fonts: document.fonts.size,
     }))
     assert.equal(result.debug, false)
-    assert.ok(result.assets >= 175 && result.local && result.english && result.fonts >= 2)
+    assert.ok(result.assets >= 175 && result.portable && result.english && result.fonts >= 2)
+    assert.ok(result.warm > 0 && result.warm < result.assets / 3)
     assert.equal(await number('#num-wood'), 0)
     await shot('new')
     const { width: w, height: h } = page.viewportSize()
@@ -217,6 +226,11 @@ for (const touch of modes) {
       await click('config')
       await click('close')
     }
+    const files = await page.evaluate(() => {
+      const pairs = Object.entries(window.amberAssets)
+      return pairs.every(([name, url]) => url.startsWith('blob:') && window.amberAssets[name] === url)
+    })
+    assert.equal(files, true)
     verify()
     console.log(touch ? 'Touch' : 'Desktop', 'offline checks passed')
   } catch (e) {
