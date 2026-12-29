@@ -18,6 +18,7 @@
   flex-shrink: 0;
 }
 .map-hotspot {
+  cursor: pointer;
   position: absolute;
   width: 20%;
   height: 28%;
@@ -576,6 +577,28 @@
   gap: inherit;
 }
 @media (max-height: 500px) and (min-width: 510px) {
+  #panel[data-page='craft'] {
+    width: min(720px, calc(100% - 34px));
+  }
+  #panel[data-page='craft'] footer:has(.quantity) {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  #panel[data-page='craft'] footer:has(.quantity) .quantity {
+    margin: 0;
+    flex: 1;
+  }
+  #panel[data-page='craft'] footer:has(.quantity) > .action {
+    width: auto;
+    min-width: 130px;
+  }
+  #panel[data-page='craft'] .recipes {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+  #panel[data-page='craft'] .result .art {
+    font-size: 36px;
+  }
   #panel[data-page='orders'] {
     width: min(756px, calc(100% - 34px));
     max-height: calc(100dvh - 26px);

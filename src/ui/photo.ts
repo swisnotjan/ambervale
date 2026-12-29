@@ -15,15 +15,35 @@ const button = (id: string, label: string, icon: Icon, text = '') =>
   glyph(icon, 19) +
   text +
   '</button>'
+export function savePicture(canvas: HTMLCanvasElement, place: string, done: (saved: boolean) => void) {
+  const name = 'Ambervale-' + place + '-' + new Date().toISOString().slice(0, 19).replaceAll(':', '-') + '.png'
+  const finish = (blob: Blob | null) => {
+    if (blob) {
+      const link = document.createElement('a')
+      const url = URL.createObjectURL(blob)
+      link.href = url
+      link.download = name
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+    }
+    done(!!blob)
+  }
+  try {
+    canvas.toBlob(finish, 'image/png')
+  } catch {
+    finish(null)
+  }
+}
+
 const MAX_ZOOM = 2.75
 const html =
   '<div class="photo-controls">' +
   '<div class="photo-note" role="status"></div><div class="plaque">' +
-  button('out', 'Отдалить', 'Minus') +
-  '<button data-photo="reset" type="button" aria-label="Сбросить масштаб" title="Сбросить масштаб">100%</button>' +
-  button('in', 'Приблизить', 'Plus') +
-  button('capture', 'Скачать снимок в PNG', 'Camera', ' Снимок') +
-  button('exit', 'Вернуться в игру', 'X') +
+  button('out', 'Zoom out', 'Minus') +
+  '<button data-photo="reset" type="button" aria-label="Reset zoom" title="Reset zoom">100%</button>' +
+  button('in', 'Zoom in', 'Plus') +
+  button('capture', 'Save as PNG', 'Camera', ' Save') +
+  button('exit', 'Back to game', 'X') +
   '</div></div>'
 
 /** The picture is an actual rendered frame, at the selected graphics resolution.
@@ -48,7 +68,7 @@ export class PhotoMode {
     root.id = 'photo'
     root.setAttribute('role', 'dialog')
     root.setAttribute('aria-modal', 'true')
-    root.setAttribute('aria-label', 'Фоторежим')
+    root.setAttribute('aria-label', 'Photo mode')
     root.tabIndex = -1
     root.innerHTML = html
     this.note = root.querySelector('.photo-note')!
@@ -167,12 +187,9 @@ export class PhotoMode {
     this.el('in').disabled = zoom >= MAX_ZOOM
     this.el('out').disabled = zoom <= 1
     this.el('reset').textContent = Math.round(zoom * 100) + '%'
+    this.el('reset').setAttribute('aria-label', Math.round(zoom * 100) + '% · Reset zoom')
     this.note.textContent =
-      zoom > 1
-        ? 'Перетащите кадр, чтобы осмотреться'
-        : matchMedia('(pointer:coarse)').matches
-          ? 'Разведите пальцы или нажмите «+»'
-          : 'Приближайте колёсиком или кнопкой «+»'
+      zoom > 1 ? 'Drag to pan' : matchMedia('(pointer:coarse)').matches ? 'Pinch to zoom' : 'Scroll to zoom'
   }
   private request() {
     if (!this.taking) this.pending = true
@@ -182,28 +199,13 @@ export class PhotoMode {
     if (!this.pending) return
     this.pending = false
     this.taking = true
-    const name =
-      'Ambervale-' + this.world.zone + '-' + new Date().toISOString().slice(0, 19).replaceAll(':', '-') + '.png'
-    const finish = (blob: Blob | null) => {
+    savePicture(this.world.canvas, this.world.zone, (saved) => {
       this.taking = false
-      if (blob) {
-        const link = document.createElement('a')
-        const url = URL.createObjectURL(blob)
-        link.href = url
-        link.download = name
-        link.click()
-        window.setTimeout(() => URL.revokeObjectURL(url), 4000)
-      }
       if (!this.active) return
       this.cue()
-      this.note.textContent = blob ? 'Снимок готов · PNG' : 'Не удалось сохранить снимок'
+      this.note.textContent = saved ? 'Saved as PNG' : 'Couldn’t save photo'
       this.reveal()
-    }
-    try {
-      this.world.canvas.toBlob(finish, 'image/png')
-    } catch {
-      finish(null)
-    }
+    })
   }
   key(e: KeyboardEvent) {
     const k = e.code

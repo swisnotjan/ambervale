@@ -90,7 +90,7 @@ export class Scenery {
     cold: number,
     edge: T.Vector3,
   ) {
-    if (!this.layer.parent) scene.add(this.layer)
+    if (this.layer.parent !== scene) scene.add(this.layer)
     const w = cam.right - cam.left
     // At a photo zoom, re-render the static scene only when the camera moves.
     // Sampling the unzoomed plate here would soften the voxels and misalign depth.
@@ -98,7 +98,11 @@ export class Scenery {
     const saved = this.passCamera
     if (
       zoomed !== this.zoomed ||
-      (zoomed && (cam.zoom !== saved.zoom || cam.left !== saved.left || cam.top !== saved.top))
+      (zoomed &&
+        (cam.zoom !== saved.zoom ||
+          cam.left !== saved.left ||
+          cam.top !== saved.top ||
+          !cam.position.equals(saved.position)))
     )
       this.needsDraw = true
     this.zoomed = zoomed

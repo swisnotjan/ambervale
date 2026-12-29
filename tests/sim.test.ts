@@ -408,7 +408,9 @@ test('campaign is completable from a blank save on different builds, including n
     assert(result.final.stats.hits > 0 && result.final.stats.crafts > 0)
     if (mode === 'hold') {
       assert(result.samples[3].sec >= 90 && result.samples[3].sec <= 180)
-      assert(result.elapsed >= 3600 && result.elapsed <= 7200)
+      // A quick first unlock, then a multi-session route through the late chapters.
+      assert(result.elapsed >= 110 * 60 && result.elapsed <= 180 * 60)
+      assert(result.longest < 6 * 60)
     }
     if (mode === 'unlucky') assert.equal(result.final.stats.specials, 0)
   }
@@ -432,10 +434,23 @@ test('after lighting the lighthouse all five final ranks, all skills and every c
     if (!s.found[missed]) harvest(sim, true)
   }
   let counter = 0
-  while (sim.level().level < MAX_LEVEL && counter++ < 25000) harvest(sim)
+  while (sim.level().level < MAX_LEVEL && counter++ < 360000) harvest(sim)
   assert.equal(sim.level().level, MAX_LEVEL)
   while (s.points) assert(perks.some((p) => sim.learn(p.id)))
   assert(perks.every((p) => s.perks[p.id] === p.max))
+  // The orrery belongs to the harbor, so its recipe only appears after the beacon.
+  assert(!s.found.orrery)
+  for (const [id, n] of asPairs(planCraft({ orrery: 1 }, s.bag).needs)) {
+    assert(sim.travel(items[id].zone))
+    const target = s.bag[id] + n
+    let tries = 0
+    while (s.bag[id] < target) {
+      harvest(sim)
+      assert(++tries < 5000)
+    }
+  }
+  for (const op of planCraft({ orrery: 1 }, s.bag).batches) assert(sim.craft(op.id, op.batches))
+  assert.equal(s.bag.orrery, 1)
   assert(Object.values(s.found).every((n) => n > 0))
   assert.deepEqual(createGame(snapshot(sim)).s, s)
   assert.equal(s.contracts.length, 3)

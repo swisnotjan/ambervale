@@ -1,43 +1,37 @@
-# Звук «Янтарной долины»
+# Audio
 
-В папке `public/audio` лежит 41 файл MP3 общим объёмом 14,22 МБ. Пять инструментальных тем, звуки природы, предметов и интерфейса созданы в OpenAI Sound специально для этой игры. Сторонних фонограмм и библиотечных сэмплов в сборке нет.
+Ambervale ships 41 local MP3 recordings, about 14.2 MB. Instrumental music, ambience, strikes and interface sounds were made specifically for the game with OpenAI Sound. The audio graph plays, positions and mixes these recordings.
 
-## Музыка и окружение
+## Music and environments
 
-| Файл | Длина | Содержание |
-|---|---:|---|
-| `music-1.mp3` | 96 с | «Солнце в листве». Гитара, мягкое фортепиано и виолончель |
-| `music-2.mp3` | 108 с | «Свет в окне». Арфа, фортепиано, челеста и камерные струнные |
-| `music-3.mp3` | 106 с | «По межам». В поле деревянная флейта отвечает мандолине и гитаре |
-| `music-4.mp3` | 115 с | «Под мостом». На реке слышны тихие переборы арфы и протяжные ноты кларнета |
-| `music-5.mp3` | 116 с | «Янтарная жила». В гроте звуки маримбы и виолончели уходят в эхо |
-| `amb-forest.mp3` | 41,4 с | Шелест кроны и перекличка птиц |
-| `amb-mine.mp3` | 40,8 с | Воздух в забое и отдалённое эхо капель |
-| `amb-meadow.mp3` | 41,5 с | Ветер в сухих стеблях и насекомые |
-| `amb-river.mp3` | 41,8 с | Вода на мелководье, течение и всплески |
-| `amb-snow.mp3` | 40,7 с | Ветер среди заснеженных сосен и тихий треск веток |
+| File | Length | Material |
+| --- | --- | --- |
+| `music-1.mp3` | 96 s | Sun through leaves. Guitar, soft piano and cello |
+| `music-2.mp3` | 108 s | A light in the window. Harp, piano, celesta and strings |
+| `music-3.mp3` | 106 s | Field paths. A wooden flute answers the mandolin and guitar |
+| `music-4.mp3` | 115 s | Under the bridge. Harp and sustained clarinet |
+| `music-5.mp3` | 116 s | The amber vein. Marimba and cello in a cavern |
+| `amb-forest.mp3` | 41.4 s | Leaves overhead and a pair of calling birds |
+| `amb-mine.mp3` | 40.8 s | Air in the shaft and distant drops |
+| `amb-meadow.mp3` | 41.5 s | Dry stalks, wind and insects |
+| `amb-river.mp3` | 41.8 s | Shallow water, ripples and splashes |
+| `amb-snow.mp3` | 40.7 s | Wind and branches among snowy pines |
 
-Общая продолжительность музыки — 9 минут 1 секунда. Каждая тема заканчивается естественным затуханием, поэтому её можно доиграть и при смене места. Пять записей окружения подготовлены для непрерывного воспроизведения по кругу. При монтаже конец каждой записи плавно наложен на начало в течение 2,4 секунды. Интегральная громкость после кодирования составляет от −21,6 до −21,4 LUFS для музыки и от −23 до −22 LUFS для окружения.
+The five themes run for just over nine minutes. A track can finish naturally when the player travels. The five ambience loops have a 2.4 second crossfade at the seam. The music was mastered between −21.6 and −21.4 LUFS integrated, and environments between −23 and −22 LUFS. At Amberport the soundscape changes to water, then returns to the previous region on departure.
 
-## Добыча и интерфейс
+## Harvest and interface
 
-Для каждого материала есть четыре разных удара. Например, в лесу это файлы от `wood-1.mp3` до `wood-4.mp3`. Последний удар с разрушением записан отдельно в `break-wood.mp3`. Та же схема действует во всех локациях.
+Each material has four impact recordings and a separate final strike. In the grove these are `wood-1.mp3` through `wood-4.mp3` and `break-wood.mp3`. The cave sends strikes through a filtered stereo echo. The friendship games use the existing effects, including the echo of each crystal lighting up.
 
-| Имя | Из чего собран звук |
-|---|---|
-| `wood` | Удар по стволу и щепки сухой коры |
-| `stone` | Скол породы, осыпь и короткий звон железа |
-| `grass` | Взмах серпа, срез стеблей и шорох снопа |
-| `water` | Короткий всплеск, пузырьки и капли |
-| `crystal` | Треск льда и затухающий стеклянный звон |
-| `tap`, `open` | Деревянная кнопка, застёжка и страницы |
-| `pickup`, `rare` | Короткий щелчок при сборе и перелив колокольчиков при редкой находке |
-| `craft`, `quest` | Два удара молотка со звоном наковальни и отдельная музыкальная фраза за завершение задания |
+| Group | Sounds |
+| --- | --- |
+| `wood` | Bark, splinters and a trunk cracking |
+| `stone` | Rock chips, scree and a short metallic ring |
+| `grass` | Sickle swing, cut stems and rustling sheaves |
+| `water` | Splashes, bubbles and spray |
+| `crystal` | Cracking ice and a fading glass tone |
+| `tap` and `open` | A wooden button, a clasp and pages |
+| `pickup` and `rare` | Small clicks and a chime for discoveries |
+| `craft` and `quest` | A hammer on the anvil and a separate success cue |
 
-## Монтаж и проверка
-
-Исходные записи содержат готовую музыку и звуковые эффекты. В FFmpeg выполнены нарезка, наложение записей, эквализация, выравнивание громкости, ограничение пиков и экспорт в MP3 с частотой 44,1 кГц. Звуковые волны и музыку кодом не синтезировали.
-
-В переносимый HTML встроены те же записи из `public/audio`. Несжатые исходные записи в локальной рабочей папке `private/audio` остаются отдельно от архивов.
-
-Все файлы декодированы и прослушаны. Отдельно проверены переходы между темами, стыки пяти петель и тестовые миксы с музыкой, окружением, 15 ударами за 3,5 секунды, сбором, разрушением и редкой находкой.
+FFmpeg was used for editing the recorded material, EQ, loudness adjustment, peak control and 44.1 kHz MP3 encoding. The game and the portable HTML share the same recordings. The project includes the final sounds in [public/audio](../public/audio). The [browser checks](testing.md) cover decoded buffers, music playback, mute, travel, the fallback player and offline audio byte ranges.

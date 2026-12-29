@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import { createGame, locales } from '../src/sim/index.ts'
 import { play, key } from './browser.mjs'
 import { run } from './balance.ts'
+import { sail } from './harbor-balance.ts'
 
 const states = []
 run('hold', 121, (s) => (states[s.step] = structuredClone(s)))
@@ -15,7 +16,7 @@ const width = 1536,
   height = 896
 const folder = 'docs/images'
 fs.mkdirSync(folder, { recursive: true })
-const { page, go, reload, verify, imageCheck, fail, close } = await play({
+const { page, go, reload, verify, click, imageCheck, fail, close } = await play({
   size: { width, height },
   prefix: 'gallery',
 })
@@ -76,6 +77,32 @@ try {
     await wait(620)
     await snap(name)
   }
+  const captain = createGame(sail('active', 117, 'rotate', 1).s)
+  for (const [z, color] of [
+    ['forest', 0],
+    ['mine', 3],
+    ['meadow', 4],
+    ['river', 5],
+    ['snow', 2],
+  ]) {
+    assert(captain.repaint(z, color))
+  }
+  states[30] = captain.s
+  await location('forest', 30)
+  await click('bag')
+  await click('cabinet')
+  await wait(424)
+  await snap('curios')
+  await click('close')
+  await page.keyboard.press('KeyP')
+  await page.waitForSelector('#port:visible')
+  await wait(1425)
+  await snap('amberport')
+  await page.locator('[data-port="visit:meadow"]').click()
+  await wait(1090)
+  await page.locator('[data-port="paint"]').click()
+  await wait(462)
+  await snap('bakery')
   verify()
 } catch (error) {
   await fail(error)

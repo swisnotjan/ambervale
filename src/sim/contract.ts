@@ -1,4 +1,4 @@
-/** The shared contract for the simulation, renderer and player UI. All player-facing strings in Russian. */
+/** The shared contract for the simulation, renderer and player UI.  */
 export const zones = ['forest', 'mine', 'meadow', 'river', 'snow'] as const
 export type Zone = (typeof zones)[number]
 export const decorations = (requests: number) => Math.min(zones.length, Math.floor(requests / 5))
@@ -27,6 +27,16 @@ export const goods = [
   'lens',
   'compass',
   'beacon',
+  'crate',
+  'anchor',
+  'pie',
+  'oil',
+  'bell',
+  'wagon',
+  'sail',
+  'feast',
+  'orrery',
+  'winch',
 ] as const
 export type Item = (typeof raw)[Zone][number] | (typeof goods)[number]
 export type Costs = Partial<Record<Item, number>>
@@ -50,6 +60,9 @@ export interface Recipe {
   /* first step (0-based) to see & use */ step: number
 }
 export interface Order {
+  /** Stable identifier for a rotating request. */
+  key?: string
+  project?: Project
   title: string
   story: string
   client: string
@@ -60,7 +73,31 @@ export interface Order {
   unlock?: Zone
   /* visible milestone / building in the zone */ landmark?: string
 }
+export interface District {
+  /** The first 25 deliveries build the district. Subsequent ones are voyages. */
+  loads: number
+  work: number
+  color: number
+}
+export interface Harbor {
+  focus: Zone
+  docks: Record<Zone, District>
+}
+export type Work = 'gather' | 'variety' | 'rare' | 'gilded'
+export interface Project {
+  /** Zero-based project and shipment indexes, or one-based voyage. */
+  stage: number
+  load: number
+  total: number
+  voyage: number
+  fee: number
+  work: Work
+  target: number
+  done: number
+  variant: number
+}
 export interface Perk {
+  mastery?: boolean
   id: string
   name: string
   description: string
@@ -83,11 +120,22 @@ export interface Strike {
   crit: boolean
   broken: boolean
   shower: boolean
+  gilded?: boolean
+  curio?: number
   coins: number
   xp: number
 }
+export interface Bond {
+  charge: number
+  rounds: number
+  best: number
+  stars: number
+}
 export interface State {
   version: number
+  /** One v1 order can be finished at its original prices. */
+  launchStep?: number
+  edition: number
   zone: Zone
   step: number
   /* completed story orders */ coins: number
@@ -96,11 +144,15 @@ export interface State {
   bag: Record<Item, number>
   found: Record<Item, number>
   tools: Record<Zone, number>
+  gilding: Record<Zone, number>
   perks: Record<string, number>
   nodes: Record<Zone, Deposit>
   contracts: Order[]
   deliveries: number
   friends: Record<Zone, boolean>
+  bonds: Record<Zone, Bond>
+  curios: number[]
+  harbor: Harbor
   stats: { hits: number; crafts: number; crits: number; precise: number; specials: number; seconds: number }
 }
 export interface ToolCost {
@@ -116,9 +168,14 @@ export interface Simulation {
   unlocked(z: Zone): boolean
   travel(z: Zone): boolean
   greet(): boolean
+  finishOuting(score: number): Drop[] | undefined
   /* return false on failed transactions. Number of batches, not output quantity */
   craft(id: Item, batches?: number): boolean
   complete(/* no arg for main, side contract index for optional side delivery */ side?: number): boolean
+  focus(z: Zone): boolean
+  ship(): boolean
+  gild(z: Zone): boolean
+  repaint(z: Zone, color: number): boolean
   improve(z: Zone): boolean
   learn(id: string): boolean
   toolCost(z: Zone): ToolCost | null

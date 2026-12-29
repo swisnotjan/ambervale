@@ -35,7 +35,8 @@ const raw = [
   ['ice', 'silver', 'opal', 'frost'],
 ]
 const zoneOf = (k) => zones[raw.findIndex((a) => a.includes(k))]
-const caps = { tempo: 5, yield: 6, find: 6, finish: 6, luck: 5, bloom: 4, magnet: 4 }
+const classic = { tempo: 5, yield: 6, find: 6, finish: 6, luck: 5, bloom: 4, magnet: 4 }
+const caps = { ...classic, twins: 10, seeker: 10, wild: 10 }
 const press = (key) => page.keyboard.press(key)
 const wait = (f) => page.waitForFunction(f)
 const ready = () => wait(() => window.game.playing && window.game.world.ready && !window.game.busy)
@@ -135,6 +136,7 @@ const harvest = async (z, goal) => {
 const fulfill = async (slot) => {
   const before = await view()
   await press('KeyJ')
+  await click('order:0')
   if (slot) await click('order:' + slot)
   const { needs, batches } = await page.evaluate(() => window.game.book.bill)
   const next = Object.keys(needs)[0]
@@ -208,7 +210,7 @@ try {
   }
   for (let n = 0; n < 55; n++) {
     const v = await view()
-    if (v.level === 37) break
+    if (v.level >= 37) break
     await harvest(zones[n % 5], (s) => s.level > v.level)
     await remember('Mastery practice')
   }
@@ -217,11 +219,12 @@ try {
   await reload()
   await ready()
   const v = await view()
-  assert.equal(v.items, 35)
-  assert.deepEqual(v.perks, caps)
-  assert.equal(v.level, 37)
+  assert.ok(v.items >= 35)
+  for (const [id, n] of Object.entries(classic)) assert.equal(v.perks[id], n)
+  assert.ok(v.level >= 37)
   await press('KeyJ')
-  await page.getByText('Украшены все пять локаций').waitFor()
+  await click('order:0')
+  await page.getByText('Lights in every region').waitFor()
   await click('toggle:garlands')
   assert.equal(await page.evaluate(() => window.game.world.festival.visible), false)
   await click('toggle:garlands')
@@ -230,14 +233,14 @@ try {
   await press('KeyB')
   await click('award')
   assert.equal(await page.locator('.friends .slot.met').count(), 5)
-  assert.equal(await page.locator('.trophy.done').count(), 11)
+  assert.equal(await page.locator('.trophy:nth-child(-n+11).done').count(), 11)
   await page.screenshot({ path: out + '/trophies.png' })
   await click('end')
   await wait(() => window.game.book.page === 'end')
   await page.screenshot({ path: out + '/end.png' })
   await click('close')
   await ready()
-  await remember('COMPLETE: 35 items, 25 orders, 5 friends, level 37, 5 tools, all 11 achievements')
+  await remember('COMPLETE · 25 requests, 5 friends, level 37+, 5 tools, all 11 original milestones')
   verify()
 } catch (e) {
   await remember('Error').catch(() => {})

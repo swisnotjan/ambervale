@@ -1,4 +1,13 @@
-import { raw, type Costs, type Item, type Perk, type Recipe, type ToolCost, type Zone } from './contract.ts'
+import {
+  raw,
+  type State,
+  type Costs,
+  type Item,
+  type Perk,
+  type Recipe,
+  type ToolCost,
+  type Zone,
+} from './contract.ts'
 import { firstStep, recipes } from './catalog.ts'
 
 type Pair = [Item, number]
@@ -47,53 +56,70 @@ export function spend(cost: Costs, bag: Record<Item, number>, batches = 1): void
 export const perks: Perk[] = [
   {
     id: 'tempo',
-    name: 'Лёгкая рука',
+    name: 'Quick hands',
     max: 5,
     icon: 'gear',
-    description: 'При удержании пауза между ударами короче на 32 мс за ранг.',
+    description: 'Time between swings',
   },
   {
     id: 'luck',
-    name: 'Меткий глаз',
+    name: 'Lucky strike',
     max: 5,
     icon: 'clover',
-    description: 'Повышает шанс двойного удара с добавкой к добыче.',
+    description: 'Critical hit chance',
   },
   {
     id: 'yield',
-    name: 'Запасливость',
+    name: 'Full pockets',
     max: 6,
     icon: 'wood',
-    description: 'Шанс получить ещё одну единицу основного ресурса с каждого удара.',
+    description: 'Chance of extra harvest',
   },
   {
     id: 'find',
-    name: 'Чутьё',
+    name: 'Prospector',
     max: 6,
     icon: 'amber',
-    description: 'Повышает шанс редкой находки. Чаще попадаются и дополнительные материалы.',
+    description: 'Rare drop chance',
   },
   {
     id: 'magnet',
-    name: 'Притяжение',
+    name: 'Magnet',
     max: 4,
     icon: 'compass',
-    description: 'Добыча быстрее летит в рюкзак без наведения.',
+    description: 'Auto-collect delay',
   },
   {
     id: 'bloom',
-    name: 'Садовник',
+    name: 'Green thumb',
     max: 4,
     icon: 'lotus',
-    description: 'Больше находок с каждого временного растения.',
+    description: 'Items per bloom',
   },
   {
     id: 'finish',
-    name: 'Последний штрих',
+    name: 'Finishing touch',
     max: 6,
     icon: 'ruby',
-    description: 'Дополнительная добыча, когда источник исчерпан.',
+    description: 'Extra on final hit',
   },
+  {
+    id: 'twins',
+    name: 'Double take',
+    max: 10,
+    icon: 'crate',
+    mastery: true,
+    description: 'Double harvest chance',
+  },
+  {
+    id: 'seeker',
+    name: 'Treasure hunter',
+    max: 10,
+    icon: 'orrery',
+    mastery: true,
+    description: 'Curio drop chance',
+  },
+  { id: 'wild', name: 'Wildcraft', max: 10, icon: 'pie', mastery: true, description: 'Materials per bloom' },
 ]
 
 export const hp: Record<Zone, readonly number[]> = {
@@ -119,18 +145,24 @@ export function rare(rank: number) {
 
 export function perkText(id: string, rank: number): string {
   switch (id) {
+    case 'twins':
+      return rank + '%'
+    case 'seeker':
+      return 35 + rank * 3 + '%'
+    case 'wild':
+      return '+' + (rank * 2 + 3)
     case 'tempo':
-      return interval(rank) + ' мс'
+      return interval(rank) + ' ms'
     case 'magnet':
-      return (magnet(rank) / 1000).toLocaleString('ru-RU') + ' с'
+      return (magnet(rank) / 1000).toLocaleString('en-US') + ' s'
     case 'luck':
       return Math.round(critical(rank) * 100) + '%'
     case 'yield':
       return rank * 10 + '%'
     case 'find':
-      return (rare(rank) * 100).toLocaleString('ru-RU') + '%'
+      return (rare(rank) * 100).toLocaleString('en-US') + '%'
     case 'bloom':
-      return 1 + rank + ' шт.'
+      return 1 + rank + '×'
     case 'finish':
       return '+' + rank
     default:
@@ -138,20 +170,39 @@ export function perkText(id: string, rank: number): string {
   }
 }
 
+export const MASTERY = 37
 export const MAX_LEVEL = 1 + perks.reduce((sum, perk) => sum + perk.max, 0)
 export function levelThreshold(level: number): number {
-  return 30 * (level - 1) * level
+  return 30 * (level - 1) * level + 360 * Math.max(0, level - MASTERY) ** 2
 }
 
 export function experience(xp: number) {
   // Largest level for which the cumulative threshold fits the XP balance.
-  const level = Math.min(MAX_LEVEL, Math.floor((1 + Math.sqrt(1 + (4 * xp) / 30)) / 2))
+  const extra = xp - levelThreshold(MASTERY)
+  // 390 n² + 2190 n above the original level-37 threshold.
+  const level =
+    extra < 0
+      ? Math.floor((1 + Math.sqrt(1 + (4 * xp) / 30)) / 2)
+      : Math.min(MAX_LEVEL, MASTERY + Math.floor((Math.sqrt(2190 ** 2 + 4 * 390 * extra) - 2190) / 780))
   const threshold = levelThreshold(level)
   const total = levelThreshold(level + 1) - threshold
   return { level, filled: level === MAX_LEVEL ? total : xp - threshold, total }
 }
 
 export const MAX_TOOL = 8
+
+export const MAX_GILD = 5
+export function gildCost(s: State, z: Zone) {
+  const n = s.gilding[z]
+  if (s.tools[z] !== MAX_TOOL || n >= MAX_GILD) return null
+  const cost: Costs = { [raw[z][2]]: [10, 24, 46, 74, 120][n], [raw[z][3]]: [4, 8, 12, 16, 24][n] }
+  const coins = [3200, 5600, 9800, 14300, 22000][n]
+  return { cost, coins, loads: [1, 4, 8, 14, 21][n] }
+}
+export function readyToGild(s: State, z: Zone) {
+  const bill = gildCost(s, z)
+  return bill && s.harbor.docks[z].loads >= bill.loads && s.coins >= bill.coins && canPay(bill.cost, s.bag)
+}
 
 export function upgrade(z: Zone, rank: number): ToolCost | null {
   if (rank >= MAX_TOOL) return null

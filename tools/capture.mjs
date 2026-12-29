@@ -10,10 +10,11 @@ import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
 import { play, key } from './browser.mjs'
 import { run } from './balance.ts'
-import { createGame } from '../src/sim/index.ts'
+import { sail } from './harbor-balance.ts'
+import { createGame, invited } from '../src/sim/index.ts'
 
 const trial = process.argv.includes('--trial')
-const root = 'private/recording'
+const root = 'private/recording-v2'
 fs.mkdirSync(root, { recursive: true })
 const [width, height] = [1600, 900]
 let state
@@ -336,20 +337,100 @@ const route = async ({ info, sleep, move, press, held, scene, page, click }) => 
   await move(0.597, 0.657)
   await sleep(1290)
 }
+/** A real scored round, curio collection, final construction and roof change. */
+const homecoming = async ({ sleep, press, page, click, info, move }) => {
+  const port = (id) => page.locator('[data-port="' + id + '"]').click()
+  info('invitation')
+  await sleep(716)
+  await press('KeyV')
+  await sleep(678)
+  await click('play-friend')
+  await page.waitForSelector('#outing:visible')
+  await sleep(1040)
+  for (let n = 0; n < 16; n++) {
+    const current = page.locator('.spot.glow')
+    await current.waitFor()
+    const id = await current.getAttribute('data-target')
+    const b = await current.boundingBox()
+    await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5, { steps: 5 })
+    if (n % 8 === 0) await page.mouse.down()
+    if (n % 8 === 7) await page.mouse.up()
+    await page.waitForFunction(
+      (id) => !document.querySelector('[data-target="' + id + '"]')?.classList.contains('glow'),
+      id,
+    )
+    await sleep(181)
+  }
+  await page.locator('.outing-won').waitFor()
+  await sleep(1265)
+  await press('Escape')
+  await page.waitForSelector('#outing', { state: 'hidden' })
+  await sleep(435)
+  info('curios')
+  await click('bag')
+  await sleep(471)
+  await click('cabinet')
+  await sleep(875)
+  await click('curio:24')
+  await sleep(997)
+  await click('close')
+  await sleep(517)
+  info('construction')
+  await click('task')
+  await sleep(1300)
+  await click('prepare')
+  await sleep(1268)
+  await click('ship')
+  await page.waitForSelector('#port:visible')
+  await sleep(2385)
+  await port('overview')
+  await sleep(1968)
+  info('the mill')
+  await port('visit:meadow')
+  await sleep(1206)
+  await port('paint')
+  await sleep(785)
+  await port('color:4')
+  await sleep(1121)
+  await port('overview')
+  await sleep(1094)
+  await move(0.41, 0.44, 5)
+  await page.mouse.down()
+  await move(0.606, 0.42, 58)
+  await page.mouse.up()
+  await sleep(1732)
+}
+function homeSave() {
+  let last
+  sail('active', 117, 'rotate', 0, (game, phase) => {
+    if (phase === 'gathered' && game.harbor.focus === 'snow' && game.harbor.docks.snow.loads === 24)
+      last = structuredClone(game)
+  })
+  const g = createGame(last)
+  assert(g.travel('meadow'))
+  g.greet()
+  assert(invited(g.s))
+  assert(g.repaint('forest', 0) && g.repaint('mine', 3) && g.repaint('river', 5))
+  return g.s
+}
 const edit = process.argv.includes('--edit') && !trial
 const previous = (name) => JSON.parse(fs.readFileSync(root + '/' + name + '/timeline.json', 'utf8')).length
-const one = edit ? previous('dawn') : await take(trial ? 'sample' : 'dawn', createGame().s, morning)
+const lastOnly = process.argv.includes('--home')
+const one = edit || lastOnly ? previous('dawn') : await take(trial ? 'sample' : 'dawn', createGame().s, morning)
 if (!trial) {
-  const two = edit ? previous('route') : await take('route', sim.s, route)
-  // The only music is the game's existing Sound recording. Join the two real captures at a short dip.
-  const length = one + two
+  const two = edit || lastOnly ? previous('route') : await take('route', sim.s, route)
+  const three = edit ? previous('harbor') : await take('harbor', homeSave(), homecoming)
+  // Use one existing Sound recording across the three real captures.
+  const length = one + two + three
   const graph = [
     '[0:v]fade=t=out:st=' + (one - 0.29).toFixed(3) + ':d=.28[v0]',
     '[1:v]fade=t=in:st=0:d=.24,fade=t=out:st=' + (two - 0.56).toFixed(3) + ':d=.55[v1]',
     '[0:a]afade=t=out:st=' + (one - 0.32).toFixed(3) + ':d=.31[a0]',
     '[1:a]afade=t=in:st=0:d=.23,afade=t=out:st=' + (two - 0.58).toFixed(3) + ':d=.55[a1]',
-    '[v0][a0][v1][a1]concat=n=2:v=1:a=1[video][sounds]',
-    '[2:a]atrim=duration=' +
+    '[2:v]fade=t=in:st=0:d=.24,fade=t=out:st=' + (three - 0.74).toFixed(3) + ':d=.71[v2]',
+    '[2:a]afade=t=in:st=0:d=.23,afade=t=out:st=' + (three - 0.77).toFixed(3) + ':d=.73[a2]',
+    '[v0][a0][v1][a1][v2][a2]concat=n=3:v=1:a=1[video][sounds]',
+    '[3:a]atrim=duration=' +
       length.toFixed(3) +
       ',volume=.34,afade=t=out:st=' +
       (length - 2.4).toFixed(3) +
@@ -369,6 +450,8 @@ if (!trial) {
       root + '/dawn/take.mp4',
       '-i',
       root + '/route/take.mp4',
+      '-i',
+      root + '/harbor/take.mp4',
       '-i',
       'public/audio/music-1.mp3',
       '-filter_complex',

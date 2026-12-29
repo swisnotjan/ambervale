@@ -40,7 +40,7 @@ for (const events of [true, false]) {
     await page.keyboard.press('Space')
     await page.waitForFunction(() => Number(document.getElementById('num-wood')?.textContent) > 0)
     await click('config')
-    await page.getByText('Только вручную', { exact: true }).waitFor()
+    await page.getByText('Manual only', { exact: true }).waitFor()
     assert.deepEqual(await read(), newer)
     const event = page.waitForEvent('download')
     await click('export')

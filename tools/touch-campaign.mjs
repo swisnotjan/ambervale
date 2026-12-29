@@ -57,7 +57,7 @@ const hud = () =>
       need: id?.slice(4, -5),
       task: el('.objective').textContent,
       ready: el('#task').classList.contains('ready'),
-      auto: !el('#sticky').hidden,
+      auto: el('#sticky').getAttribute('aria-pressed') === 'true',
       precision: at('#precision'),
       plant,
       open: el('#panel').hidden ? null : el('#panel').dataset.page,
@@ -96,7 +96,7 @@ const improve = async (state) => {
     await click('perks')
     for (let i = 0; i < state.perks; i++) {
       const target = await page.evaluate(() =>
-        ['tempo', 'yield', 'find', 'finish', 'luck', 'bloom', 'magnet'].find((p) =>
+        ['tempo', 'yield', 'find', 'finish', 'luck', 'bloom', 'magnet', 'twins', 'seeker', 'wild'].find((p) =>
           document.querySelector('[data-do="skill:' + p + '"]:enabled'),
         ),
       )
@@ -145,7 +145,7 @@ try {
   const been = new Set()
   let sameOrder = 0
   while (step < 30) {
-    if (spins++ > 1500 || sameOrder++ > 185)
+    if (spins++ > 4000 || sameOrder++ > 320)
       throw Error('Loop stalled at order ' + step + ': ' + JSON.stringify(await hud()))
     let state = await hud()
     if (state.open) throw Error('Unexpected menu ' + state.open)
@@ -176,7 +176,7 @@ try {
         await screenshot('chapter-' + step)
         if (step < 30) await click('go:' + places[[4, 10, 16, 22].indexOf(step) + 1])
         else {
-          assert.equal(await page.locator('#panel-title').textContent(), 'Маяк зажжён')
+          assert.equal(await page.locator('#panel-title').textContent(), 'Beacon lit')
           await click('close')
         }
       } else await click('close')
@@ -198,8 +198,8 @@ try {
     const target = sourceOf(state.need)
     if (!target) throw Error('HUD needs an unknown item ' + JSON.stringify(state))
     if (target !== state.place) {
-      if (mouse) await page.locator('#travel').click()
-      else await page.locator('#travel').tap()
+      if (mouse) await page.locator('#place').click()
+      else await page.locator('#place').tap()
       // On wide screens the name pin covers the centre of its illustration.
       await click((mouse ? 'dest:' : 'region:') + target)
       await click('go:' + target)
@@ -228,7 +228,7 @@ try {
     }
   }
   await click('orders')
-  await page.waitForSelector('.requests')
+  await page.waitForSelector('.districts')
   await sleep(450)
   await screenshot('postgame')
   await click('close')

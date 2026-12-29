@@ -3,6 +3,11 @@ import sharp from 'sharp'
 await mkdir('qa', { recursive: true })
 await mkdir('public/art', { recursive: true })
 const sheets = {
+  curios:
+    'relic-cap relic-acorn relic-ocarina relic-round relic-carving relic-geode relic-lamp relic-beetle relic-fossil relic-canary relic-poppy relic-wreath relic-pot relic-bee relic-mill relic-conch',
+  harbor:
+    'relic-decoy relic-helm relic-vase relic-bottle relic-snowman relic-flake relic-bear relic-astrolabe relic-globe lodge forge bakery wharf dome harbor voyage',
+  guild: 'crate anchor pie oil bell wagon sail feast orrery winch cabinet axe-4 pick-4 sickle-4 rod-4 hammer-4',
   hud: 'bag tools craft perks orders map coin xp axe pick sickle rod hammer forest mine meadow',
   raw: 'wood resin amber berry stone ore ruby mushroom wheat flax honey clover fish reed pearl lotus',
   goods: 'ice silver opal frost board glue brick ingot flour cloth rope meal glass wire gear lantern',

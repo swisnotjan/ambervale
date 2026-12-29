@@ -154,7 +154,7 @@ try {
   await click('map')
   await click('dest:snow')
   await click('story')
-  assert.equal(await page.locator('#panel-title').textContent(), 'Заказы')
+  assert.equal(await page.locator('#panel-title').textContent(), 'Orders')
   await press('Escape')
   console.log('Right panel, planning, skills, locked route and repeat orders passed')
   await page.evaluate(() => {

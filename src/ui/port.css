@@ -1,0 +1,322 @@
+body.at-port #ui {
+  visibility: hidden;
+}
+#port {
+  position: fixed;
+  inset: 0;
+  cursor: grab;
+  outline: 0;
+  touch-action: none;
+  isolation: isolate;
+  text-shadow: 0 2px 3px #2412058f;
+}
+#port.drag {
+  cursor: grabbing;
+}
+.port-top {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  top: var(--top);
+  left: max(env(safe-area-inset-left), var(--edge));
+  right: max(env(safe-area-inset-right), var(--edge));
+  pointer-events: none;
+  z-index: 4;
+}
+.port-top > * {
+  pointer-events: auto;
+}
+#port .nameplate {
+  display: flex;
+  text-align: left;
+  gap: 12px;
+  padding: 8px 22px 8px 12px;
+  align-items: center;
+  font: 700 21px/1.16 var(--serif);
+}
+#port .nameplate .art {
+  font-size: 52px;
+}
+#port .nameplate small {
+  display: block;
+  color: var(--gold);
+  font: 900 14px/1 var(--body);
+  margin-top: 5px;
+}
+.port-tools,
+.port-bar,
+.swatches {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  cursor: default;
+}
+.port-bar {
+  border-radius: 20px;
+  gap: 5px;
+}
+#port :is(.port-tools, .port-bar) button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #ffe8b1;
+}
+#port button {
+  text-shadow: inherit;
+}
+#port :is(.port-tools, .port-bar) button:is(:hover, .chosen) {
+  background: #ffc74f26;
+  color: white;
+}
+#port.over {
+  cursor: pointer;
+}
+.port-markers {
+  position: absolute;
+  left: 50%;
+  bottom: var(--foot);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  gap: 4px;
+  border-radius: 20px;
+}
+.port-markers .plot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 59px;
+  height: 57px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+}
+.port-markers .plot.lit,
+.port-markers .plot:hover {
+  background: #ffcd6547;
+  border-color: #ffc74792;
+}
+.port-markers .plot.complete strong {
+  color: #fffce3;
+  background: #678b36;
+}
+.port-hint {
+  position: absolute;
+  transform: translateX(-50%);
+  background: var(--plaque);
+  font-weight: 900;
+  color: var(--cream);
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid #e8b060;
+  box-shadow: 0 2px 6px #160a08b0;
+  pointer-events: none;
+}
+.plot .art {
+  font-size: 45px;
+}
+.port-markers .plot strong {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 1000 13px/1 var(--body);
+  bottom: 2px;
+  right: 1px;
+  color: #4a2714;
+  background: #ffdc7c;
+  min-width: 21px;
+  height: 21px;
+  border-radius: 11px;
+  box-shadow:
+    0 1px 3px #2c1309,
+    0 0 0 2px #40291b;
+  text-shadow: none;
+}
+@media (hover: hover) {
+  .plot:is(:hover, :focus-visible) .art {
+    scale: 1.142;
+    transition: scale 0.18s ease-out;
+  }
+}
+.port-controls {
+  position: absolute;
+  bottom: var(--foot);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  max-width: calc(100vw - 20px);
+}
+.port-alert:not(:empty) {
+  padding: 8px 17px;
+  border-radius: 17px;
+  color: #fff4d6;
+  background: #2c1f17dc;
+  font-weight: 900;
+  box-shadow: 0 3px 8px #2e171153;
+  text-align: center;
+  animation: port-pop 0.26s ease-out;
+}
+@keyframes port-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.port-strip {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+}
+#port .visit-button {
+  background: linear-gradient(#87a83e, #547c27 55%, #436022);
+  color: #fff9de !important;
+  text-shadow: 0 1px 3px #18200d;
+  border: 1px solid #e4d58c;
+  box-shadow:
+    0 0 2px 1px #351906,
+    inset 0 1px 3px #bac954,
+    inset 0 -3px 3px #1a2c1459;
+  font-weight: 1000;
+  font-size: 16px;
+  gap: 12px;
+  min-width: 185px !important;
+  padding: 0 15px;
+}
+#port .visit-button:not(.main):hover {
+  background: linear-gradient(#99ba4b, #628533 52%, #577025);
+}
+.swatches {
+  gap: 4px;
+  padding: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.swatches button {
+  isolation: isolate;
+  position: relative;
+  width: 38px;
+  height: 41px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #fff6dd;
+}
+.swatches button:before {
+  content: '';
+  position: absolute;
+  inset: 4px 2px;
+  background: var(--paint);
+  border-radius: 50%;
+  border: 2px solid #462d18;
+  box-shadow:
+    0 0 0 1px #fab74e6b,
+    inset 0 4px 6px #ffffed44,
+    inset 0 -4px 3px #31140440;
+  z-index: -1;
+}
+.swatches button[aria-pressed='true']:before,
+.swatches button:hover:before {
+  box-shadow: 0 0 0 2px #ffdc79;
+}
+.swatches button svg {
+  filter: drop-shadow(0 1px 2px #220c05);
+}
+.swatches button:has(svg[width='15']):before {
+  filter: brightness(0.675);
+}
+@media (max-width: 580px), (max-height: 571px) {
+  .port-markers .plot {
+    width: clamp(47px, 13.43vw, 55px);
+    height: 48px;
+  }
+  .port-markers {
+    padding: 5px;
+    gap: 2px;
+  }
+  .plot .art {
+    font-size: 34px;
+  }
+  .port-markers .plot strong {
+    font-size: 12px;
+    min-width: 19px;
+    height: 19px;
+  }
+  #port .nameplate {
+    font-size: 16px;
+    gap: 7px;
+    padding: 8px 10px;
+  }
+  #port .nameplate small {
+    font-size: 11.5px;
+  }
+  #port .nameplate .art {
+    font-size: 36px;
+  }
+  #port .nameplate svg {
+    width: 16px;
+  }
+  #port :is(.port-tools, .port-bar) button {
+    min-width: 38px;
+    height: 40px;
+  }
+  .port-tools,
+  .port-bar {
+    padding: 4px;
+    gap: 3px;
+  }
+  #port .visit-button {
+    font-size: 14px;
+    min-width: 143px !important;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  #port .visit-button span {
+    max-width: calc(100vw - 212px);
+    line-height: 1.05;
+  }
+  .swatches {
+    gap: 1px;
+    max-width: calc(100vw - 18px);
+    padding: 4px;
+    flex-wrap: nowrap;
+  }
+  .swatches button {
+    width: clamp(31px, 9vw, 38px);
+  }
+  .swatches button:before {
+    aspect-ratio: 1;
+    inset: 50% 2px auto;
+    transform: translateY(-50%);
+  }
+  .port-alert:not(:empty) {
+    font-size: 14px;
+    padding: 6px 12px;
+  }
+}
+@media (max-width: 390px) {
+  #port .nameplate .art {
+    display: none;
+  }
+  #port .nameplate small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 430px) {
+  .port-controls {
+    bottom: 9px;
+    gap: 6px;
+  }
+  .port-top {
+    top: 9px;
+  }
+}

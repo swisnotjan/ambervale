@@ -11,10 +11,10 @@ const root = path.resolve('dist')
 const out = (file) => path.join(root, file)
 const manifest = {
   id: './',
-  name: 'Янтарная долина',
-  short_name: 'Долина',
-  lang: 'ru',
-  description: 'Добывайте ресурсы, выполняйте заказы жителей и зажгите маяк над долиной.',
+  name: 'Ambervale',
+  short_name: 'Ambervale',
+  lang: 'en',
+  description: 'Harvest five landscapes, light the beacon and build a harbor.',
   scope: './',
   start_url: './',
   display: 'standalone',

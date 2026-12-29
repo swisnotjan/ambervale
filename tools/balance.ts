@@ -130,7 +130,7 @@ export function run(mode: Mode = 'hold', seed = 0, checkpoint?: (state: State, s
     const before = s.points
     while (s.points) {
       // Prefer the first talent not yet at its cap. No artificial redistribution.
-      if (!profile.priorities.some((id) => sim.learn(id))) break
+      if (![...profile.priorities, 'seeker', 'twins', 'wild'].some((id) => sim.learn(id))) break
     }
     if (s.points < before) menus += 3 + (before - s.points) * 1.5
   }

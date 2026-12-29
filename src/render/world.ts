@@ -54,6 +54,7 @@ export class World {
   private collapse = -1
   private incoming = -1
   private depletion = 0
+  private gilded = false
   private planted = -1
   private hover = 0
   private screenShift = 0
@@ -249,7 +250,9 @@ export class World {
       else setTimeout(prepare, 350)
     }
   }
-  progress(hpRatio: number) {
+  progress(hpRatio: number, gilded = false) {
+    this.gilded = gilded
+    if (this.incoming < 0) this.light.hero.uniforms.gild.value = gilded ? 1 : 0
     this.depletion = 1 - hpRatio
     this.paintDamage(this.incoming >= 0 ? 1 : this.depletion)
   }
@@ -259,6 +262,7 @@ export class World {
     u.crumble.value = this.zone === 'meadow' ? damage * 0.77 : 0
   }
   private source(variant: number) {
+    this.light.hero.uniforms.gild.value = this.gilded ? 1 : 0
     const c = seams[variant]
     this.light.hero.uniforms.mineral.value.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255)
     this.paintDamage(this.depletion)
@@ -378,6 +382,10 @@ export class World {
       const p = this.crop
       if (Math.hypot(p.x - x, p.y - y) < Math.max(33, this.scale * 0.92)) return 'special'
     }
+    if (this.parcel?.visible) {
+      const gift = this.project(this.parcel.position.x, this.parcel.position.y, this.parcel.position.z)
+      if (Math.hypot(gift.x - x, gift.y - y) < Math.max(19, this.scale * 0.274)) return 'visitor'
+    }
     const friend = this.animal
     if (Math.hypot(friend.x - x, friend.y - y) < Math.max(22, this.scale * 0.531)) return 'visitor'
     const center = this.base,
@@ -412,6 +420,11 @@ export class World {
     this.canvas.classList.toggle('friendly', this.aim === 'visitor')
     if (this.loot.catchAt(x, y)) return 'loot'
     return this.aim
+  }
+  /** While the field slides back from the ledger, accept a press where the
+   * source is heading, too. Resolve the visible plant, visitor and loot first. */
+  returningSource(x: number, y: number) {
+    return this.targetOffset === 0 && this.screenShift > 1 && this.probe(x - this.screenShift, y) === 'source'
   }
   leave() {
     this.aim = 'empty'
@@ -483,7 +496,7 @@ export class World {
     this.loot.launch(z, origin, s.drops, delay, special, s.broken || s.shower)
     if (this.motion)
       this.weather.burst(...origin, s.shower ? 3.14 : s.broken ? 2.45 : s.crit ? 1.67 : 1, special, s.crit)
-    if (s.shower && this.motion) this.weather.golden(...origin)
+    if ((s.shower || (s.gilded && s.broken)) && this.motion) this.weather.golden(...origin)
     if (z === 'river') this.water.ripple(origin[0], origin[2])
     if (special) {
       this.bonus(false)
@@ -497,6 +510,50 @@ export class World {
       this.collapse = 0
       this.tremor = this.motion ? 0.91 : 0
     } else if (s.crit) this.tremor = this.motion ? 0.65 : 0
+  }
+  private parcel?: T.Mesh
+  private friendPlay = false
+  private pausePlant = false
+  invitations = false
+  outing(on: boolean) {
+    this.friendPlay = on
+    if (on) {
+      this.pausePlant = this.special.visible
+      this.special.visible = false
+    } else this.special.visible = this.pausePlant
+    this.hero.visible = !on || this.zone === 'forest' || this.zone === 'meadow'
+    this.light.shadowDirty = true
+  }
+  private drawPresent(t: number) {
+    const show = this.invitations && !this.friendPlay && !this.sightseeing && !this.frameView
+    if (this.parcel) this.parcel.visible = show
+    if (!show) return
+    if (!this.parcel) {
+      const b = new Builder(483, 77)
+      b.box(0, 0, 0, 0.319, 0.27, 0.304, 0xd03117)
+      b.box(0, 0.098, 0, 0.356, 0.083, 0.349, 0xff6532)
+      b.box(0, 0, 0, 0.063, 0.295, 0.357, 0xffd24b)
+      b.box(0, 0, 0, 0.363, 0.291, 0.063, 0xffcf39)
+      for (const i of [-1, 1]) b.box(i * 0.065, 0.171, 0, 0.164, 0.063, 0.077, 0xffd251, 0, 0.452 * i)
+      this.parcel = new T.Mesh(b.finish(), this.light.piece)
+      this.scene.add(this.parcel)
+    }
+    const p = this.visitor.position,
+      r = this.parcel
+    const scale = clamp(54 / this.scale, 0.87, 1.53)
+    r.position.set(p.x, p.y + this.visitor.lift + 0.636 * scale + 0.073 * Math.cos(t * 2.445), p.z)
+    r.rotation.y = 0.382 + 0.279 * Math.cos(t * 1.643)
+    r.scale.setScalar(scale)
+    this.weather.dots.add(p.x, r.position.y, p.z + 0.12, 1.3 * scale, 0xffab2a, 0.337)
+    this.weather.dots.add(
+      p.x + 0.211 * scale,
+      r.position.y + 0.16,
+      p.z + 0.174,
+      0.21 * scale,
+      0xfff190,
+      0.57 + 0.41 * Math.cos(t * 3.58),
+      true,
+    )
   }
   private animateSource(dt: number) {
     const t = this.time
@@ -578,6 +635,33 @@ export class World {
     this.weather.update(dt, wind, this.time, this.gl.getPixelRatio() * this.scale * this.camera.zoom)
     this.festival.update(this.weather.dots, this.still, this.zone === 'mine' ? 1 : this.timeOfDay)
     const t = this.still
+    this.drawPresent(t)
+    if (this.gilded && !this.sightseeing && !this.friendPlay && this.incoming === -1) {
+      // A halo follows the actual source, including the fishing float.
+      const z = this.zone
+      const r = z === 'forest' ? 3.76 : z === 'meadow' ? 2.86 : z === 'river' ? 1.49 : 2.27
+      const height = z === 'forest' ? 6.85 : z === 'meadow' ? 2.01 : z === 'river' ? 1.09 : 3.52
+      for (let i = 0; i < 42; i++) {
+        const f = (t * 0.21 + i * 0.61803) % 1
+        const a = i * 13.982 + t * 0.46
+        const falloff = Math.sin(f * PI)
+        const radius = r * ((z === 'forest' ? 0.28 + 0.71 * smooth(f * 2.35) : 0.84) + 0.17 * Math.sin(a * 7))
+        const x = radius * Math.cos(a),
+          y = 0.26 + height * f,
+          d = radius * Math.sin(a)
+        const shine = 0.54 + 0.45 * Math.sin(i * 2.89 + t * 3.1)
+        this.weather.dots.add(
+          x,
+          y,
+          d,
+          (0.2 + shine * 0.31) * falloff,
+          i % 4 ? 0xffef79 : 0xfffbed,
+          0.56 + shine * 0.42,
+          true,
+        )
+        if (i % 5 === 0) this.weather.dots.add(x, y, d, 1.14, 0xffbb27, 0.19 * falloff)
+      }
+    }
     if (this.zone === 'river') {
       this.hero.position.y =
         0.045 * Math.sin(t * 3.1) - (this.motion ? this.punch * 0.314 : 0) - this.depletion * 0.068

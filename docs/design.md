@@ -1,66 +1,40 @@
-# Почему «Янтарная долина» устроена именно так
+# Designing Ambervale
 
-У игрока есть понятное дело на ближайшие секунды и видимая цель всего путешествия. Сначала Мире нужны восемь поленьев. В последней главе детали из всех пяти мест сходятся в механизме маяка.
+## Start with a single decision
 
-## Три варианта судьбы ресурсов
+A lit oak stands between a dark canopy and a bare patch of grass. The axe and four brackets sit directly on the trunk. The first hit kicks a piece of wood toward the ground. A player can chase it, or let it fly into the bag. Mira asks for eight logs so the first decision is simply whether to click again or hold.
 
-Я сравнил системы на одинаковой последовательности из пяти областей. Сравнение учитывает время у источника, число переходов и количество одновременно открываемых рецептов. [Модель и численные результаты](balance.md) позволяют повторить эксперимент.
+We compared three ways to spend the wood. See the [experiment](balance.md) for the assumptions and results. The story follows thirty orders from the valley’s residents. Each chapter pays off in the same scene the player has been working in. The player gets to learn each production chain before it feeds a more complex one. Once the beacon is lit, the player picks the next project.
 
-Игрок, который вкладывает добычу только в инструмент своего биома, почти перестаёт возвращаться к знакомым местам. В варианте со свободным выбором построек первые минуты новой главы требуют знакомства сразу с несколькими рецептами. Для «Янтарной долины» я выбрал заказы жителей. Каждый заказ подготавливает следующее действие, каждый законченный объект остаётся в мире. У постройки есть отведённое ей место, а на карте можно вернуться к ней и рассмотреть её крупным планом.
+## Give the player control of the pace
 
-Ориентиром при настройке цен стал разбор соотношения затрат и производительности в [The Math of Idle Games, Part I](https://www.kongregate.com/en/pages/the-math-of-idle-games-part-i). [Третья часть](https://www.kongregate.com/tl/pages/the-math-of-idle-games-part-iii) помогла оценить уместность повторных циклов с обнулением. Я сохранил весь путь игрока после финала. Последние улучшения, просьбы жителей, встречи и достижения позволяют задержаться в мире.
+A harvest can be one click, a sustained press, a toggle or a trip started from Orders. That last option stops when all materials required from the current region are either in the bag or already in flight. Opening the ledger banks the drops. The player chooses when to spend anything.
 
-## Ритм одного удара
+A gold spark rewards an aimed hit. A missed spark costs nothing. Rare resources have a ceiling on bad luck. Each region tracks its own harvest, so changing locations keeps all work in progress. There is no missed-day penalty. A friend’s game waits until the player accepts, then grants a reward on a scored round. Leaving a round early keeps the invitation.
 
-У обычного удара четыре различимых события. Инструмент касается цели, от неё отделяются щепки или осколки, предмет подпрыгивает и оседает на земле, затем он летит в рюкзак. Число ресурсов меняется при подборе. В сохранение попадают и предметы на земле, чтобы игрок не терял их, закрыв вкладку.
+The [Project Horseshoe report on cozy games](https://www.projecthorseshoe.com/reports/featured/ph17r3.htm) informed the emphasis on safety and pace. [Xbox Accessibility Guideline 107](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107/) prompted a review of repeated input. Keyboard alternatives, reduced motion and a separate auto-harvest button came out of that review.
 
-Усиление отклика зависит от результата. Критический удар даёт более заметную вспышку. Искра приносит монету, а каждое третье попадание вызывает золотую россыпь. При исчерпании источника меняются модель или расцветка, приходит дополнительный материал, звучит отдельная запись разрушения. Замах на кроне выбивает щепу с другой высоты, чем удар по корням.
+## Give the next hour a different shape
 
-При выборе силы эффектов я опирался на [практический разбор игрового отклика](https://www.gamedeveloper.com/design/squeezing-more-juice-out-of-your-game-design-) и [эксперимент Kao и соавторов, CHI 2024](https://hcirxiv.org/2024.chi.757/). В последнем эксперименте особенно важной оказалась связь между успехом и откликом. Для игры это повод оставлять сильные эффекты для особых моментов. Реальные предпочтения игроков могут различаться, поэтому покачивание и цифры урона отключаются по отдельности.
+At the lighthouse, the world opens up into five independent projects. The first is a short introduction to building. Later work pairs a regional task with a bill of goods from multiple places. Materials are shared across the whole valley. Work already performed in one district also counts while the player is tracking another. The route through that work is up to the player.
 
-## Почему можно играть спокойно
+There are three ways to invest progress. Buildings change the island and raise local yields. Curio stars improve secondary materials. Friendship adds bonuses to both. Gilding uses the coins and rarities saved through trading. After each district reaches its tenth stage, its recurring voyages improve yields more slowly. The next roof colors unlock at specific shipment counts. The player can always inspect the next destination.
 
-В [докладе Project Horseshoe о спокойных играх](https://www.projecthorseshoe.com/reports/featured/ph17r3.htm) для меня важны два принципа. Игрок управляет темпом и может безопасно отвлечься. Сроков у заказов нет. Пропущенная искра не лишает собранных, растение вырастет снова. Возвращаясь из грота, игрок увидит тот же дуб с той же прочностью. Редкости имеют случайный шанс появления и гарантию на каждом восьмом исчерпанном источнике в своей области.
+After the beacon, the next request in each slot is for the fleet. Bigger orders give stockpiles a purpose. The three roles stay familiar, with one request each for raw goods, workshop output and special finds. Neither opening the board nor upgrading from an earlier save rerolls a promised reward.
 
-[Рекомендации Microsoft по управлению](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107/) отдельно разбирают быстрые повторные нажатия и длительное удержание. Здесь можно выбрать одиночный удар, удержание или непрерывную добычу до следующего нажатия. Прицеливание, подбор с земли, встреча со зверьком и сбор временных растений доступны с клавиатуры. Настройка движения при первом запуске учитывает пожелание системы уменьшить анимацию.
+For the balance model we drew on [The Math of Idle Games, part I](https://www.kongregate.com/en/pages/the-math-of-idle-games-part-i) and [part III](https://www.kongregate.com/tl/pages/the-math-of-idle-games-part-iii). The local simulation and browser runs test these choices using Ambervale’s own progression.
 
-## Инвентарь и ремесло
+## Interface and feedback
 
-Для визуального исследования я рассмотрел [Farmstead UI Kit](https://saczland.itch.io/farmstead-ui/devlog/1872118/inside-farmstead-ui-kit-inventories-shops-and-everyday-farm-menus) и [Cozy Farming UI Kit](https://nexavisuals.artstation.com/projects/31lm6v). Особый интерес представляли соотношение размеров иконок и текста, оформление активной ячейки и повторное использование знакомых предметов в рецептах. Вся графика инвентаря создана для «Янтарной долины». Иллюстрации и меню из этих проектов в сборку не входят.
+The [interface walkthrough](interface.md) follows the first hit, every dock panel, the first delivery, a trip to the map and the same game at phone size. One small card tracks the next useful count, choosing a material in the current region first. The same place shows when crafting or delivery becomes possible. The dock stays under the player's hand as the ledger slides in. Full catalogues, detailed odds, settings and the keyboard reference remain available on demand.
 
-Главный экран оставляет свободной середину поля. Пять разделов собраны в нижней полосе, а портрет жителя ведёт к текущей задаче. На широком экране панель сдвигает камеру вбок, и игрок продолжает добывать материалы. На маленьком экране открывается отдельная карточка. При повороте телефона условия заказа и письмо жителя располагаются рядом. Уведомления об изготовлении на телефоне временно занимают место заголовка, чтобы кнопка сдачи оставалась видна.
+We looked at the hierarchy in the [Farmstead UI Kit](https://saczland.itch.io/farmstead-ui/devlog/1872118/inside-farmstead-ui-kit-inventories-shops-and-everyday-farm-menus), the [Cozy Farming UI Kit](https://nexavisuals.artstation.com/projects/31lm6v) and the [Crashlands crafting retrospective](https://www.gamedeveloper.com/design/how-we-unbroke-our-crafting-system). The screens and illustrations were built for Ambervale. The [game feel article](https://www.gamedeveloper.com/design/squeezing-more-juice-out-of-your-game-design-) and [Kao and colleagues’ CHI study](https://hcirxiv.org/2024.chi.757/) informed the questions we asked about impact timing and readability.
 
-[История переработки ремесла в Crashlands](https://www.gamedeveloper.com/design/how-we-unbroke-our-crafting-system) показывает, как обилие доступных с первого раза рецептов затрудняет обучение. Здесь у каждого нового рецепта сразу есть применение. Пробную доску можно изготовить вручную. Позже мастерская умеет считать партии для всего заказа, резервировать сырьё и учитывать уже сделанные детали. Из рецепта можно вернуться к той просьбе, из которой он открыт.
+## The world behind the buttons
 
-## Художественное и техническое решение
+The reference images suggested a high, almost parallel view, warm side light, bright pockets on the ground, one dominant silhouette and a dense edge to the frame. The camera is [orthographic](https://threejs.org/docs/pages/OrthographicCamera.html). The tree, ore, stalks, river and ice are meshes in a shared 3D space. Resource models use a separate wear shader. A worker prepares the next shape while the current one is on screen. Visitors, falling leaves, water, drifting snow and lights move at different rates. Ambient effects stay separate from the strike.
 
-В четырёх исходных референсах я ориентировался на мягкую перспективу сверху, крупную силуэтную форму в центре, тёплое боковое освещение, небольшие пятна яркого света и плотный край кадра. Объекты собраны в настоящем трёхмерном пространстве. [Ортографическая камера Three.js](https://threejs.org/docs/pages/OrthographicCamera.html) сохраняет читаемый размер предметов, когда они перемещаются к игроку. Поленья, рыба и осколки вращаются в полёте и получают контактную тень.
+The foliage uses broad groups of tones and brighter exposed leaves. We studied [tree lighting](https://doi.org/10.1145/1179849.1179908) and [local ambient occlusion in voxel worlds](https://0fps.net/2013/07/03/ambient-occlusion-for-minecraft-like-worlds/) when choosing how to keep small blocks legible. The harbor uses the same rendering pipeline with a separate orbit camera and its own ocean surface. Its buildings are assembled from the current district states. The roof palette is a saved choice.
 
-Для листвы важна общая форма кроны. Вдохновением стала [работа об освещении деревьев в SIGGRAPH 2006](https://doi.org/10.1145/1179849.1179908). В собственной реализации оттенки собраны в крупные группы с подсветкой внешних листьев. Тени в стыках и углублениях опираются на идеи из [разбора затенения воксельной геометрии](https://0fps.net/2013/07/03/ambient-occlusion-for-minecraft-like-worlds/). Отдельно рассчитаны тени от направленного света и затенение почвы. При низком качестве статическая часть кадра кэшируется вместе с глубиной. Добываемый объект, вода, животные и предметы остаются подвижными.
-
-| Место | Что отличает добычу | Что живёт в кадре | Результат главы |
-| --- | --- | --- | --- |
-| Янтарная роща | Удар по дереву, щепа, опадающая листва | Белка, ручей, куст малины | Тележка с поленьями |
-| Медный грот | Сколы руды и затухающее эхо кирки | Мышь, пыль, светящиеся грибы | Подъёмник с грузом |
-| Золотые нивы | Снопы и редеющий по мере жатвы участок | Курица, насекомые, клевер | Мельница с вращающимися лопастями |
-| Тихая заводь | Погружение поплавка, расходящиеся круги | Кряква, стаи рыб, лотос, водопад | Парусная лодка |
-| Лунный кряж | Звенящий лёд и цветные грани кристаллов | Заяц, снегопад, морозный цветок | Зажжённый маяк |
-
-Все пять зверьков состоят из цельных воксельных моделей. При встрече двигается модель целиком. Скелетная анимация не используется.
-
-Добыча оставляет следы на самом объекте. На стволе проступает зарубка, по камню расходятся трещины, а поле редеет рядами. При рыбалке стая собирается ближе к поплавку. У льда усиливается блеск на гранях. Доля оставшейся прочности хранится отдельно для каждого места и восстанавливается после перезапуска.
-
-Геометрия следующей разновидности готовится в фоновом потоке. Сначала появляется только текущая модель, следующая подготавливается во время игры. Это убрало наблюдавшуюся при смене дуба задержку. Детали реализации и замеры собраны в [отчёте о проверке](testing.md#производительность).
-
-## Когда хочется остановиться
-
-В паузах у дуба опадают листья, над травой кружат бабочки, мельница бросает тень, на воде расходятся круги. Почти за пять минут солнечный свет проходит путь от дня до тёплого вечера и обратно. В гроте остаётся свет фонарей. Если открыть фоторежим, время на искры и временные источники остановится, а мир продолжит жить. Движение камеры ограничено границами исходного кадра. Снимок сохраняется прямо из буфера WebGL до отрисовки кнопок интерфейса.
-
-Просьбы соседей дают видимый результат и после сюжетной развязки. Через каждые пять доставок огни и флажки появляются в следующем месте. Это необязательная награда за возвращение к знакомым материалам. В настройках можно вернуть более тихий вид долины, сохранив и достижения, и украшения.
-
-## Звук
-
-[Вся фонотека](audio.md) состоит из специально созданных записей OpenAI Sound. При смене локации окружение сменяется плавно, начатая музыкальная фраза доигрывает. Для кирки в пещере используются четыре отражения исходной записи. Сбор нескольких предметов подряд меняет высоту короткого звука подбора. Громкость игры, природы и музыки можно настроить отдельно.
-
-Первый запуск звука привязан к действию пользователя с учётом [рекомендаций MDN для Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices). При уходе со вкладки игра приостанавливает воспроизведение. В средах без Web Audio есть запасной режим на стандартных аудиоэлементах.
+[Sound](audio.md) begins on the first input. The playback graph follows [MDN's Web Audio guidance](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices). Closing a scene or hiding the game releases or pauses its active voices.
 

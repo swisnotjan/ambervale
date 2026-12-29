@@ -227,6 +227,7 @@ export class Water {
   // The slack vanishes when a fish pulls the bobber under. The end stays
   // attached to the eye of the float through its bob, recoil and replacement.
   cast(bobber: T.Mesh, pull: number, t: number) {
+    this.line.visible = bobber.visible
     const tip = this.lineEnd.set(-0.101, 0.79, 0.041)
     tip.multiply(bobber.scale).applyQuaternion(bobber.quaternion).add(bobber.position)
     const slack = 0.139 * Math.max(0, 1 - pull)

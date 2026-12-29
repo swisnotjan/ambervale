@@ -19,8 +19,9 @@ export class Stage {
     public zone: Zone,
     public restored: boolean,
     seed: number,
+    expectedQuads = 131072,
   ) {
-    this.b = new Builder(seed, 131072)
+    this.b = new Builder(seed, expectedQuads)
   }
   actor(kind: Actor['kind'], p: P3, yaw = 0, scale = 1) {
     const model = new Builder(this.b.r.int(1, 1e6), 1024)

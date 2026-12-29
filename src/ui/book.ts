@@ -4,6 +4,25 @@ import {
   raw,
   locales,
   zones,
+  MASTERY,
+  MAX_GILD,
+  gildCost,
+  hearts,
+  heartsAt,
+  invited,
+  nextPlay,
+  outings,
+  homeIcon,
+  homeBonus,
+  fieldName,
+  built,
+  homeName,
+  totalVoyages,
+  totalBuilt,
+  setStars,
+  curioRank,
+  starsAt,
+  curios,
   MAX_TOOL,
   MAX_LEVEL,
   firstStep,
@@ -47,14 +66,8 @@ import {
 } from './parts'
 import type { Hud } from './hud'
 
-const rarity = {
-  base: 'Сырьё',
-  secondary: 'Материал',
-  rare: 'Редкая находка',
-  bonus: 'Особая находка',
-  made: 'Изделие',
-}
-const filters = ['С собой', 'Сырьё', 'Изделия', 'Находки']
+const rarity = { base: 'Raw material', secondary: 'Material', rare: 'Rare', bonus: 'Wild find', made: 'Crafted' }
+const filters = ['Owned', 'Raw', 'Crafted', 'Finds']
 const chapterArt = (zone: Zone, cls = '') =>
   `<img alt="" class="panorama-strip ${cls}" src="${asset('art/chapter-' + zone + '.webp')}" draggable="false">`
 const chapterAt = (zone: Zone, step: number) => {
@@ -63,7 +76,7 @@ const chapterAt = (zone: Zone, step: number) => {
   const n = Math.max(0, Math.min(end - start, step - start))
   const name = orders[end - 1].landmark!
   return `<div class="chapter">${chapterArt(zone)}<div>
-    <small>Глава ${zones.indexOf(zone) + 1} · ${n} из ${end - start}</small>
+    <small>Order ${step + 1} / ${orders.length}</small>
     <b>${name}</b>
     <span class="grade chapter-grade">${Array.from({ length: end - start }, (_, i) => '<i class="' + (i < n ? 'filled' : '') + '"></i>').join('')}</span>
   </div></div>`
@@ -75,56 +88,115 @@ const choice = (doThis: string, name: string, current: boolean, enabled = true) 
 const separator = (text: string, tail = '') =>
   `<div class="rule"><span>${text}</span>${tail ? '<small>' + tail + '</small>' : ''}</div>`
 const fig = (n: number) => '<b>' + number(n) + '</b>'
-const lock = (n: number) => glyph('LockKeyhole', 15) + ' После заказа № ' + n
+const lock = (n: number) => glyph('LockKeyhole', 15) + ' Complete order ' + n
 
 export function achievements(sim: Simulation) {
   const s = sim.s
   return [
     {
       art: 'fieldbook',
-      title: 'Друзья долины',
-      desc: 'Познакомьтесь со зверьком в каждой локации',
+      title: 'Local friends',
+      desc: 'Greet each animal',
       v: zones.filter((z) => s.friends[z]).length,
       n: zones.length,
     },
-    { art: 'forest', title: 'Четыре кроны', desc: 'Срубите все виды дуба', v: s.nodes.forest.cleared, n: 4 },
-    { art: 'berry', title: 'Вовремя', desc: 'Соберите временные источники', v: s.stats.specials, n: 20 },
+    { art: 'forest', title: 'Four seasons', desc: 'Fell every shade of oak', v: s.nodes.forest.cleared, n: 4 },
+    { art: 'berry', title: 'In bloom', desc: 'Catch 20 wild plants', v: s.stats.specials, n: 20 },
     {
       art: 'ruby',
-      title: 'Редкая коллекция',
-      desc: 'Найдите все пять редких ресурсов',
+      title: 'Gem hunter',
+      desc: 'Find a rare drop in each region',
       v: zones.filter((z) => s.found[raw[z][2]] > 0).length,
       n: 5,
     },
     {
       art: 'craft',
-      title: 'Золотые руки',
-      desc: 'Изготовьте все изделия',
+      title: 'Artisan',
+      desc: 'Craft 15 different recipes',
       v: recipes.filter((r) => s.found[r.id] > 0).length,
-      n: recipes.length,
+      n: 15,
     },
-    { art: 'coin', title: 'Золотая россыпь', desc: 'Попадите по 30 золотым искрам', v: s.stats.precise, n: 30 },
-    { art: 'tower', title: 'Хранитель долины', desc: 'Завершите путь к маяку', v: s.step, n: orders.length },
-    { art: 'orders', title: 'Друг соседей', desc: 'Выполните просьбы жителей', v: s.deliveries, n: 25 },
+    { art: 'coin', title: 'Sharp eye', desc: 'Hit 30 gold sparks', v: s.stats.precise, n: 30 },
+    { art: 'tower', title: 'Lightkeeper', desc: 'Relight the beacon', v: s.step, n: orders.length },
+    { art: 'orders', title: 'Good neighbor', desc: 'Fill 25 requests', v: s.deliveries, n: 25 },
     {
       art: 'bag',
-      title: 'Ничего не упустить',
-      desc: 'Откройте весь каталог предметов',
+      title: 'Well stocked',
+      desc: 'Discover 35 items',
       v: allIds.filter((id) => s.found[id] > 0).length,
-      n: allIds.length,
+      n: 35,
     },
     {
       art: 'tools',
-      title: 'Мастер на все руки',
-      desc: 'Доведите пять инструментов до высшего ранга',
+      title: 'Fully equipped',
+      desc: 'Reach rank 8 with every tool',
       v: zones.filter((z) => s.tools[z] === MAX_TOOL).length,
       n: 5,
     },
     {
       art: 'perks',
-      title: 'Век живи, век учись',
-      desc: 'Развейте все навыки',
-      v: Object.values(s.perks).reduce((a, b) => a + b, 0),
+      title: 'Old hand',
+      desc: 'Max all seven starting skills',
+      v: perks.filter((p) => !p.mastery).reduce((a, p) => a + s.perks[p.id], 0),
+      n: MASTERY - 1,
+    },
+    {
+      art: 'gift',
+      title: 'Playmates',
+      desc: 'Earn stars with all five friends',
+      v: zones.filter((z) => s.bonds[z].stars > 0).length,
+      n: 5,
+    },
+    {
+      art: 'hare',
+      title: 'Kindred spirits',
+      desc: 'Reach five hearts with every friend',
+      v: zones.filter((z) => hearts(s.bonds[z]) === 5).length,
+      n: 5,
+    },
+    {
+      art: 'cabinet',
+      title: 'Curator',
+      desc: 'Collect every curio',
+      v: s.curios.filter(Boolean).length,
+      n: curios.length,
+    },
+    {
+      art: 'relic-globe',
+      title: 'Stargazer',
+      desc: 'Earn every curio star',
+      v: s.curios.reduce((sum, n) => sum + curioRank(n), 0),
+      n: curios.length * 5,
+    },
+    {
+      art: 'orrery',
+      title: 'Inventor',
+      desc: 'Craft all recipes',
+      v: recipes.filter((r) => s.found[r.id]).length,
+      n: recipes.length,
+    },
+    { art: 'harbor', title: 'A new home', desc: 'Finish your first harbor building', v: totalBuilt(s), n: 1 },
+    {
+      art: 'forge',
+      title: 'Five corners',
+      desc: 'Build in all five districts',
+      v: zones.filter((z) => s.harbor.docks[z].loads > 0).length,
+      n: 5,
+    },
+    { art: 'dome', title: 'Harbormaster', desc: 'Complete the harbor', v: totalBuilt(s), n: 50 },
+    {
+      art: 'axe-4',
+      title: 'Gold leaf',
+      desc: 'Gild all five tools to the limit',
+      v: zones.filter((z) => s.gilding[z] === MAX_GILD).length,
+      n: 5,
+    },
+    { art: 'voyage', title: 'Fair seas', desc: 'Send 25 voyages', v: totalVoyages(s), n: 25 },
+    {
+      art: 'relic-astrolabe',
+      title: 'Master of the valley',
+      desc: 'Master every skill',
+      v: Object.values(s.perks).reduce((sum, n) => sum + n, 0),
       n: MAX_LEVEL - 1,
     },
   ]
@@ -182,7 +254,7 @@ export class Book {
       ok = amount >= target
     return join(
       'material:' + id,
-      `${art(id)}<span>${items[id].name}<small>${items[id].kind === 'made' ? 'Ремесло' : locales[items[id].zone].name}</small></span><strong>${abbr(amount)}<em> / ${abbr(target)}</em></strong>${ok ? glyph('CircleCheck', 18) : glyph('ChevronRight', 18)}`,
+      `${art(id)}<span>${items[id].name}${!ok && items[id].kind !== 'made' && items[id].zone !== s.zone ? '<small>' + locales[items[id].zone].name + '</small>' : ''}</span><strong>${abbr(amount)}<em> / ${abbr(target)}</em></strong>${ok ? glyph('CircleCheck', 18) : glyph('ChevronRight', 18)}`,
       'require' + (ok ? ' met' : '') + (full ? ' full' : ''),
     )
   }
@@ -203,17 +275,41 @@ export class Book {
     const hidden = !open && !s.found[id]
     return join(
       'select:' + id,
-      `${art(id)}${hidden ? glyph('LockKeyhole', 14) : q ? '<b>' + abbr(q) + '</b>' : s.found[id] ? '<b>0</b>' : it.kind === 'rare' || it.kind === 'bonus' ? '<i>?</i>' : '<b>0</b>'}`,
+      `${art(id)}${hidden ? glyph('LockKeyhole', 14) : q ? '<b>' + abbr(q) + '</b>' : !s.found[id] && (it.kind === 'rare' || it.kind === 'bonus') ? '<i>?</i>' : ''}`,
       'slot ' +
         it.kind +
         (this.selected === id ? ' chosen' : '') +
         (hidden ? ' sealed' : !q && s.found[id] ? ' ghost' : ''),
       it.name + ' · ' + number(q),
+      it.name + ' · ' + abbr(q),
+    )
+  }
+  private route(id: Item, order = false) {
+    const it = items[id]
+    if (order && this.sim.s.step > 0 && it.kind !== 'bonus' && it.kind !== 'made') {
+      const label = id === 'fish' ? 'Go fishing' : 'Gather ' + it.name.toLowerCase()
+      return btn('gather:' + it.zone, art(id) + label + glyph('Play', 16), true, 'route')
+    }
+    const local = it.zone === this.sim.s.zone
+    const action =
+      it.kind === 'made'
+        ? 'Craft ' + it.name.toLowerCase()
+        : !local
+          ? 'Go to ' + locales[it.zone].name
+          : it.kind === 'bonus'
+            ? 'Find ' + it.name.toLowerCase()
+            : id === 'fish'
+              ? 'Go fishing'
+              : 'Gather ' + it.name.toLowerCase()
+    return btn(
+      it.kind === 'made' ? 'material:' + id : 'go:' + it.zone,
+      art(id) + action + glyph('ArrowRight', 17),
+      true,
+      'route',
     )
   }
   private bag() {
     const s = this.sim.s
-    const local: readonly Item[] = raw[s.zone]
     const list = allIds.filter((id) => {
       switch (this.filter) {
         case 1:
@@ -223,45 +319,139 @@ export class Book {
         case 3:
           return ['rare', 'bonus'].includes(items[id].kind)
         default:
-          return local.includes(id) || s.found[id] > 0
+          return s.bag[id] > 0
       }
     })
-    const rest = list.filter((k) => !local.includes(k))
-    const tiles = (keys: readonly Item[], cls = '') =>
-      '<div class="slots ' + cls + '">' + keys.map((k) => this.pick(k)).join('') + '</div>'
+    const known = allIds.filter((k) => s.found[k]).length
+    const head = `<div class="split tally">
+      <span class="tally-label" data-tip="Items discovered"><b>${known} / ${allIds.length}</b></span>
+      ${join('cabinet', art('cabinet') + ' Curios', 'link cabinet-link')}
+      ${join('award', glyph('Trophy', 17) + ' Milestones', 'link')}
+      </div>
+      <div class="choices">${filters.map((v, i) => choice('filter:' + i, v, this.filter === i)).join('')}</div>`
+    if (!list.length)
+      return (
+        head + `<div class="blank">${art('bag')}<h3>Empty bag</h3></div><!--action-->${this.route(raw[s.zone][0])}`
+      )
     if (!list.includes(this.selected)) this.selected = list[0]
     const id = this.selected,
       it = items[id],
       r = itemRecipe(id)
     const unlocked = r ? r.step <= s.step : this.sim.unlocked(it.zone)
-    const known = allIds.filter((k) => s.found[k]).length
     const remaining = 8 - (s.nodes[it.zone].cleared % 8)
     const details = btn(
       r ? 'recipe:' + id : 'go:' + it.zone,
-      (r ? 'К рецепту' : locales[it.zone].name) + ' ' + glyph('ArrowRight', 17),
+      (r ? 'View recipe' : locales[it.zone].name) + ' ' + glyph('ArrowRight', 16),
       true,
       'line small',
     )
-    return `
-    <div class="split tally"><span>Найдено <b>${known} / ${allIds.length}</b></span>${join('award', glyph('Trophy', 17) + ' Успехи', 'link')}</div>
-    <div class="choices">${filters.map((v, i) => choice('filter:' + i, v, this.filter === i)).join('')}</div>
-    ${
-      this.filter
-        ? tiles(list)
-        : `
-      <div class="chapter bag-scene">${chapterArt(s.zone)}<div><small>Можно добыть здесь</small><b>${locales[s.zone].name}</b></div></div>
-      ${tiles(local, 'nearby')}
-      ${rest.length ? separator('Другие запасы') + tiles(rest) : ''}
-    `
-    }
+    return (
+      head +
+      `<div class="slots bag-grid">${list.map((k) => this.pick(k)).join('')}</div>
     <div class="paper item-info bag-detail">
       ${art(id, 'large')}<div><small>${rarity[it.kind]}</small><h3>${it.name}</h3>
       <p>${it.description}</p></div>
-      ${unlocked && it.kind === 'rare' ? '<p class="find-note">Редкость может выпасть при любом ударе. Каждый восьмой источник даёт её наверняка. До гарантированной находки ещё ' + remaining + ' ' + word(remaining, 'источник', 'источника', 'источников') + '.</p>' : ''}
-      <div class="split"><span class="owned">В наличии <b>${number(s.bag[id])}</b></span>
+      ${unlocked && it.kind === 'rare' ? '<p class="find-note">' + glyph('Sparkles', 16) + ' Guaranteed within ' + remaining + ' more ' + word(remaining, 'clear') + '.</p>' : ''}
+      <div class="split"><span class="owned">In bag <b>${number(s.bag[id])}</b></span>
       ${unlocked ? details : '<span class="locked">' + lock(r?.step ?? firstStep(it.zone)) + '</span>'}</div>
-    </div>
-    ${!this.filter && !rest.length ? '<p class="aside">Вкладки «Сырьё», «Изделия» и «Находки» подскажут, где найти остальные предметы.</p>' : ''}`
+    </div>`
+    )
+  }
+  curio = 0
+  private cabinet() {
+    const s = this.sim.s,
+      selected = curios[this.curio],
+      count = s.curios[this.curio],
+      rank = curioRank(count)
+    const z = zones[Math.floor(this.curio / 5)],
+      open = this.sim.unlocked(z)
+    const stars = setStars(s, z)
+    const next = starsAt[rank]
+    const grid = curios
+      .map((c, i) => {
+        const zone = zones[Math.floor(i / 5)],
+          amount = s.curios[i],
+          t = curioRank(amount)
+        const content =
+          art(c.icon) +
+          (amount
+            ? '<b>' + glyph('Star', 12) + t + '</b>'
+            : this.sim.unlocked(zone)
+              ? '<i>?</i>'
+              : glyph('LockKeyhole', 13))
+        const label = amount
+          ? c.name + ' · ' + t + ' ' + word(t, 'star')
+          : 'Unknown · ' + locales[zone].name + ' · ' + ((i % 5) + 1)
+        return join(
+          'curio:' + i,
+          content,
+          'slot curioslot' + (amount ? '' : ' shadow') + (i === this.curio ? ' chosen' : ''),
+          label,
+        )
+      })
+      .join('')
+    const clearCount = s.nodes[z].cleared
+    const toNext = (11 - (clearCount % 37) + 37) % 37
+    const message = count
+      ? selected.detail
+      : !open
+        ? 'Complete order ' + firstStep(z) + ' to explore this region.'
+        : toNext === 0
+          ? 'A gilded source is waiting in this region.'
+          : 'A gilded source appears after ' + toNext + ' more ' + word(toNext, 'clear') + '.'
+    return `<div class="split tally"><span>Found <b>${s.curios.filter(Boolean).length} / ${curios.length}</b></span>
+      <span class="star-sum">${glyph('Star', 17)} ${s.curios.reduce((sum, n) => sum + curioRank(n), 0)} / 125</span></div>
+      <div class="slots curioset">${grid}</div>
+      <div class="paper item-info reliquary">
+        ${art(count ? selected.icon : z, 'large')}
+        <div><small>${locales[z].name} ${count ? ' · ' + (next ? count + ' / ' + next : 'Max') : ''}</small>
+        <h3>${count ? selected.name : 'Gilded find'}</h3>
+        <p>${message}</p></div>
+        <div class="split">
+        <span class="star-sum" data-tip="Each star adds 1% more ${items[raw[z][1]].name.toLowerCase()}">${glyph('Star', 15)} ${stars} ${glyph('ArrowRight', 14)} ${art(raw[z][1])}+${stars}%</span>
+        ${join(open ? 'go:' + z : 'dest:' + z, (open ? 'Gather' : 'View map') + glyph('ArrowRight', 16), 'link')}</div>
+      </div>`
+  }
+  private gilding(z: Zone) {
+    const s = this.sim.s,
+      rank = s.gilding[z],
+      bill = gildCost(s, z)
+    const edge = s.harbor.docks[z].loads
+    const locked = bill && edge < bill.loads
+    const missing = bill && pairs(bill.cost).find(([id, n]) => n > s.bag[id])?.[0]
+    const next = bill ? glyph('ArrowRight', 15) + '<strong>+' + (rank + 1) + '</strong>' : ''
+    let result =
+      separator('Gilding', rank + ' / ' + MAX_GILD) +
+      `<div class="attrs"><div>Critical chance<span>+${rank * 3}% ${bill ? glyph('ArrowRight', 15) + '<strong>+' + (rank + 1) * 3 + '%</strong>' : ''}</span></div>
+        <div>Extra on final hit<span>+${rank}${next}</span></div></div>`
+    if (!bill) return result + '<div class="finish-note">' + glyph('Trophy', 18) + ' Fully gilded</div>'
+    if (locked)
+      return (
+        result +
+        '<!--action-->' +
+        btn(
+          'focus:' + z,
+          art(homeIcon[z], 'preview-tool') +
+            homeName[z] +
+            ' · ' +
+            edge +
+            ' / ' +
+            bill.loads +
+            ' deliveries ' +
+            glyph('ArrowRight', 16),
+          true,
+          'line',
+        )
+      )
+    result +=
+      this.cost(bill.cost) +
+      `<div class="money ${bill.coins > s.coins ? 'short' : 'met'}">${art('coin')} Coins <b>${abbr(s.coins)} / ${number(bill.coins)}</b></div><!--action-->`
+    if (missing) return result + this.route(missing)
+    if (bill.coins > s.coins) return result + btn('order:0', 'Earn coins ' + glyph('ArrowRight', 16), true, 'line')
+    return (
+      result +
+      btn('gild:' + z, art(toolArt(z, MAX_TOOL, 1), 'preview-tool') + ' Gild ' + locales[z].tool.toLowerCase())
+    )
   }
   private instruments() {
     const g = this.sim,
@@ -270,42 +460,69 @@ export class Book {
       rank = s.tools[z],
       bill = g.toolCost(z),
       available = readyTools(g)
-    const here = s.zone === z
+    const allowed = g.unlocked(z)
     const power = (n: number) => 1 + Math.floor((n - 1) / 2) + Number(n === MAX_TOOL)
     const next = (v: number, now = 0) =>
       bill && now !== v ? ' ' + glyph('ArrowRight', 15) + ' <strong>' + v + '</strong>' : ''
-    const allowed = g.unlocked(z)
-    const step = firstStep(z)
-    return `<div class="tool-tray">${zones
+    const tray = `<div class="tool-tray">${zones
       .map((v) =>
         join(
           'tool:' + v,
-          art(toolArt(v, s.tools[v])) +
+          art(toolArt(v, s.tools[v], s.gilding[v])) +
             (g.unlocked(v) ? '<b>' + s.tools[v] + '</b>' : glyph('LockKeyhole', 15)) +
             (available.includes(v) ? '<i></i>' : ''),
           'slot' + (v === z ? ' chosen' : '') + (g.unlocked(v) ? '' : ' sealed'),
           locales[v].tool + ' · ' + locales[v].name,
+          locales[v].tool + (g.unlocked(v) ? ' · Rank ' + s.tools[v] : ' · Locked') + ' · ' + locales[v].name,
         ),
       )
-      .join('')}</div>
-    <div class="item-info paper tool-info">${art(toolArt(z, rank), 'large')}
-      <div><small>${!here ? locales[z].name : rank >= 7 ? 'Золотая серия' : rank >= 4 ? 'Малахитовая серия' : 'В руках'}</small><h3>${locales[z].tool}</h3>
-      <b class="grade-label">Ранг ${rank} из ${MAX_TOOL}</b><div class="grade">${Array.from({ length: MAX_TOOL }, (_, i) => '<i class="' + (i < rank ? 'filled' : '') + '"></i>').join('')}</div></div>
-      <div class="attrs"><div>Сила удара<span>${rank}${next(rank + 1)}</span></div><div>Добыча за удар<span>${power(rank)}${next(power(rank + 1), power(rank))}</span></div></div>
-    </div>
-    ${
-      !allowed
-        ? `<p class="locked aside">${lock(step)}</p>`
-        : bill
-          ? `
-      ${separator([3, 6].includes(rank) ? 'Новый облик и ранг' : 'Новый ранг', art('coin') + number(s.coins))}
-      ${this.cost(bill.cost)}
-      <div class="split money ${bill.coins > s.coins ? 'short' : ''}">${art('coin')} Монеты <b>${number(s.coins)} / ${number(bill.coins)}</b></div>
-      ${bill.step > s.step ? '<div class="locked aside">' + lock(bill.step) + '</div>' : btn('upgrade:' + z, ([3, 6].includes(rank) ? art(toolArt(z, rank + 1), 'preview-tool') : glyph('ArrowUp', 18)) + ' Улучшить до ранга ' + (rank + 1), available.includes(z))}
-      `
-          : '<div class="finish-note">' + glyph('Trophy', 18) + ' Высший ранг</div>'
-    }
-      <p class="aside">В каждой локации подходящий инструмент выбирается сам.</p>`
+      .join('')}</div>`
+    const card = `<div class="item-info paper tool-info">${art(toolArt(z, rank, s.gilding[z]), 'large')}
+      <div><small>${s.zone === z ? 'Equipped' : locales[z].name}</small><h3>${locales[z].tool}</h3>
+      <b class="grade-label">Rank ${rank} / ${MAX_TOOL}</b><div class="grade">${Array.from({ length: MAX_TOOL }, (_, i) => '<i class="' + (i < rank ? 'filled' : '') + '"></i>').join('')}</div></div>
+      ${
+        allowed
+          ? `<div class="attrs"><div>Power<span>${rank}${next(rank + 1)}</span></div>
+      <div>Base yield<span>${power(rank)}${next(power(rank + 1), power(rank))}</span></div></div>`
+          : ''
+      }</div>`
+    if (!allowed)
+      return (
+        tray +
+        card +
+        '<div class="locked">' +
+        lock(firstStep(z)) +
+        '</div><!--action-->' +
+        btn('story', 'View order ' + glyph('ArrowRight', 17), true, 'line')
+      )
+    if (!bill && s.step === orders.length) return tray + card + this.gilding(z)
+    if (!bill) return tray + card + '<div class="finish-note">' + glyph('Trophy', 18) + ' Max rank</div>'
+    const locked = bill.step > s.step
+    const missing = pairs(bill.cost).find(([id, n]) => n > s.bag[id])?.[0]
+    const upgrade = btn(
+      'upgrade:' + z,
+      ([3, 6].includes(rank) ? art(toolArt(z, rank + 1), 'preview-tool') : glyph('ArrowUp', 18)) +
+        ' Upgrade to rank ' +
+        (rank + 1),
+      available.includes(z),
+    )
+    const prompt = locked
+      ? btn('story', 'View order ' + glyph('ArrowRight', 17), true, 'line')
+      : missing
+        ? this.route(missing)
+        : bill.coins > s.coins
+          ? btn('task', 'Earn coins ' + glyph('ArrowRight', 17), true, 'route')
+          : upgrade
+    return (
+      tray +
+      card +
+      `${separator('Upgrade', locked ? lock(bill.step) : '')}
+      <div class="costs">${pairs(bill.cost)
+        .map(([id, n]) => this.costButton(id, n))
+        .join('')}
+      <div class="money ${bill.coins > s.coins ? 'short' : 'met'}">${art('coin')} Coins <b>${abbr(s.coins)} / ${number(bill.coins)}</b>${bill.coins <= s.coins ? glyph('CircleCheck', 18) : ''}</div></div>
+      <!--action-->${prompt}`
+    )
   }
   private crafting() {
     const g = this.sim,
@@ -316,53 +533,73 @@ export class Book {
     const limit = open ? craftLimit(r, s.bag) : 0
     const unlocked = recipes.filter((v) => v.step <= s.step)
     const next = recipes[unlocked.length]
-    const showAll = this.showAllRecipes || recipes.indexOf(r) >= Math.ceil((unlocked.length + 1) / 5) * 5
-    const visible =
-      showAll || !next ? recipes : recipes.slice(0, Math.min(15, Math.ceil((unlocked.length + 1) / 5) * 5))
-    const active = this.returnTo === 'orders' ? this.job : activeOrder(g, this.pinned),
-      toMake = active ? planCraft(active.cost, s.bag).batches.find((p) => p.id === id)?.batches : 0
+    const showAll = this.showAllRecipes || (!open && r !== next)
+    const visible = showAll ? recipes : next ? [...unlocked, next] : unlocked
+    const active = this.returnTo === 'orders' ? this.job : activeOrder(g, this.pinned)
+    const plan = active ? planCraft(active.cost, s.bag).batches : []
+    const toMake = plan.find((p) => p.id === id)?.batches ?? 0
     const n = (this.batches = Math.min(Math.max(1, this.batches), Math.max(1, limit)))
-    return `
-    <div class="split tally"><span>Рецепты <b>${unlocked.length} / ${recipes.length}</b></span>
-      ${unlocked.length < 10 ? join('catalogue', glyph(showAll ? 'ChevronLeft' : 'BookOpen', 16) + (showAll ? ' Свернуть каталог' : ' Все рецепты'), 'link') : join('task', glyph('Flag', 15) + ' К заказу', 'link')}</div>
-    <div class="slots recipes">${visible
-      .map((v) => {
-        const unlocked = v.step <= s.step
-        return join(
-          'recipe:' + v.id,
-          art(v.id) +
-            (unlocked
-              ? (s.bag[v.id] ? '<b>' + abbr(s.bag[v.id]) + '</b>' : '') + (craftLimit(v, s.bag) ? '<em></em>' : '')
-              : glyph('LockKeyhole', 13)),
-          'slot' + (v.id === r.id ? ' chosen' : '') + (unlocked ? '' : ' sealed'),
-          items[v.id].name,
+    const catalogue = next
+      ? join(
+          'catalogue',
+          glyph(showAll ? 'ChevronLeft' : 'BookOpen', 16) + (showAll ? ' Show less' : ' All recipes'),
+          'link',
         )
-      })
-      .join('')}</div>
-    <div class="result split">${art(id)}<div><small>В рюкзаке ${number(s.bag[id])}</small><h3>${items[id].name}</h3></div>${toMake ? join('amount:need', 'Для заказа ×' + toMake, 'link batch') : ''}</div>
-    ${
-      open
-        ? `${this.cost(r.cost, n)}
-    <div class="quantity">
-      ${btn('amount:minus', glyph('Minus', 17), n > 1, 'line mini', 'Уменьшить количество партий')}
-      <b aria-label="Количество партий · ${number(n)}">${number(n)}</b>
-      ${btn('amount:plus', glyph('Plus', 17), n < limit, 'line mini', 'Увеличить количество партий')}
-      ${btn('amount:1', '×1', n !== 1, 'line mini')}
-      ${btn('amount:5', '×5', limit >= 5 && n !== 5, 'line mini')}
-      ${btn('amount:max', 'Макс.', limit > 0 && n !== limit, 'line mini')}
-    </div>
-    ${btn('make', glyph('Hammer', 19) + ' Изготовить ×' + number(n * r.count), n <= limit)}
-    ${!limit ? '<p class="aside">Выберите недостающий материал, чтобы перейти к нему.</p>' : ''}`
-        : '<p class="aside">' +
-          items[id].description +
-          '</p>' +
-          separator('Материалы') +
-          this.cost(r.cost) +
-          '<div class="locked aside">' +
-          lock(r.step) +
-          '</div>' +
-          btn('task', 'К текущему заказу ' + glyph('ArrowRight', 17), true, 'line')
-    }`
+      : join('task', glyph('Flag', 16) + ' Order', 'link')
+    const grid =
+      visible.length === 1
+        ? ''
+        : `<div class="slots recipes ${visible.length > 10 ? 'dense' : ''}">${visible
+            .map((v) => {
+              const available = v.step <= s.step
+              return join(
+                'recipe:' + v.id,
+                art(v.id) +
+                  (available
+                    ? (s.bag[v.id] ? '<b>' + abbr(s.bag[v.id]) + '</b>' : '') +
+                      (craftLimit(v, s.bag) ? '<em></em>' : '')
+                    : glyph('LockKeyhole', 13)),
+                'slot' +
+                  (v.id === r.id ? ' chosen' : '') +
+                  (available ? '' : ' sealed') +
+                  (plan.some((p) => p.id === v.id) ? ' needed' : ''),
+                items[v.id].name + (available ? '' : ' · Complete order ' + v.step),
+                items[v.id].name + (available ? ' · ' + abbr(s.bag[v.id]) : ' · Complete order ' + v.step),
+              )
+            })
+            .join('')}</div>`
+    const result = `<div class="result split">${art(id)}<div>
+      ${s.bag[id] ? '<small>In bag ' + number(s.bag[id]) + '</small>' : ''}<h3>${items[id].name}</h3></div>
+      ${toMake ? (limit && n !== toMake && limit >= toMake ? join('amount:need', 'Order ×' + number(toMake), 'link batch') : '<span class="batch">Order ×' + number(toMake) + '</span>') : ''}
+      </div>`
+    const content = `<div class="split tally"><span>Recipes <b>${unlocked.length} / ${recipes.length}</b></span>${catalogue}</div>${grid}${result}`
+    if (!open)
+      return (
+        content +
+        '<div class="locked">' +
+        lock(r.step) +
+        '</div><!--action-->' +
+        btn('story', 'View order ' + glyph('ArrowRight', 17))
+      )
+    const missing = pairs(r.cost).find(([key, qty]) => s.bag[key] < qty)
+    if (missing) return content + this.cost(r.cost) + '<!--action-->' + this.route(missing[0])
+    const amount =
+      limit === 1
+        ? ''
+        : `<div class="quantity">
+      ${btn('amount:minus', glyph('Minus', 17), n > 1, 'line mini', 'One fewer')}
+      <b aria-label="Batches · ${number(n)}">${number(n)}</b>
+      ${btn('amount:plus', glyph('Plus', 17), n < limit, 'line mini', 'One more')}
+      ${limit > 5 ? btn('amount:1', '×1', n !== 1, 'line mini') + btn('amount:5', '×5', n !== 5, 'line mini') : ''}
+      ${btn('amount:max', 'Max', n !== limit, 'line mini')}
+    </div>`
+    return (
+      content +
+      this.cost(r.cost, n) +
+      '<!--action-->' +
+      amount +
+      btn('make', glyph('Hammer', 19) + ' Craft ×' + number(n * r.count))
+    )
   }
   private skills() {
     const g = this.sim,
@@ -370,25 +607,97 @@ export class Book {
       l = g.level()
     return `<div class="paper skill-level">
       ${art('xp')}
-      <div><h3>Уровень ${l.level}</h3><div class="meter"><i style="width:${percent(l.filled, l.total)}"></i></div></div>
-      <b>${l.level === MAX_LEVEL ? 'Максимум' : number(l.filled) + ' / ' + number(l.total)}</b>
+      <div><h3>Level ${l.level}</h3><div class="meter"><i style="width:${percent(l.filled, l.total)}"></i></div></div>
+      <b>${l.level === MAX_LEVEL ? 'Max level' : number(l.filled) + ' / ' + number(l.total) + ' XP'}</b>
     </div>
-    ${separator('Очки навыков', String(s.points))}
+    ${separator('Skill points', String(s.points))}
     <div class="perks">${perks
+      .filter((p) => !p.mastery || l.level >= MASTERY)
       .map((p) => {
         const rank = s.perks[p.id],
           done = rank >= p.max
-        return `<div class="perk">
-        ${art(p.icon)}
+        const value = perkText(p.id, rank)
+        const next = done ? '' : perkText(p.id, rank + 1)
+        return `${p.id === 'twins' ? separator('Mastery') : ''}<div class="perk">${art(p.icon)}
         <div><h4>${p.name}<small>${rank} / ${p.max}</small></h4>
-        <p>${p.description}</p>
-        <span class="delta">${perkText(p.id, rank)}${done ? '' : glyph('ArrowRight', 15) + '<b>' + perkText(p.id, rank + 1) + '</b>'}</span>
-        </div>
-        <button data-do="skill:${p.id}" class="round green" ${done || !s.points ? 'disabled' : ''} aria-label="Улучшить навык «${p.name}»">${glyph(done ? 'Check' : 'Plus', 20)}</button>
-      </div>`
+        <span class="delta">${p.description} <span>${value}${done ? '' : glyph('ArrowRight', 13) + '<b>' + next + '</b>'}</span></span></div>
+        <button data-do="skill:${p.id}" class="round green" ${done || !s.points ? 'disabled' : ''} aria-label="${done ? 'Max rank' : 'Upgrade'} · ${p.name} · ${p.description} ${next || value}">${glyph(done ? 'Check' : 'Plus', 20)}</button>
+        </div>`
       })
-      .join('')}</div>
-    <p class="aside">За каждый уровень даётся одно очко. Навыки действуют во всей долине.</p>`
+      .join('')}</div>`
+  }
+  private harborCard(job: ReturnType<typeof activeOrder>) {
+    const g = this.sim,
+      s = g.s,
+      z = job.zone,
+      p = job.project!
+    const dock = s.harbor.docks[z]
+    const due = p.done < p.target
+    const bill = this.bill
+    const needs = pairs(bill.needs)
+    const here = needs.find(([id]) => items[id].zone === s.zone)
+    const cost = canPay(job.cost, s.bag)
+    const action =
+      due && (s.zone === z || !needs.length)
+        ? btn('gather:' + z, art(z) + 'Harvest in ' + locales[z].name + glyph('Play', 16), true, 'route')
+        : needs.length
+          ? this.route((here ?? needs[0])[0], true)
+          : p.fee > s.coins
+            ? btn('order:0', 'Earn coins ' + glyph('ArrowRight', 16), true, 'line')
+            : !cost
+              ? btn('prepare', glyph('Hammer', 18) + ' Craft shipment')
+              : btn(
+                  'ship',
+                  glyph(p.voyage ? 'Ship' : 'Hammer', 18) +
+                    ' ' +
+                    (p.voyage ? 'Set sail' : p.load + 1 === p.total ? 'Build' : 'Deliver shipment'),
+                )
+    const text = p.voyage
+      ? 'Voyage ' + number(p.voyage)
+      : 'Build ' + (p.stage + 1) + ' / 10' + (p.total > 1 ? ' · Load ' + (p.load + 1) + ' / ' + p.total : '')
+    const increase = homeBonus(dock.loads + 1) - homeBonus(dock.loads)
+    const field =
+      p.work === 'gather'
+        ? 'Harvest points'
+        : p.work === 'rare'
+          ? 'Find ' + fieldName(z, p).toLowerCase()
+          : 'Clear ' + fieldName(z, p).toLowerCase()
+    const track = this.pinned < 0 ? '' : join('pin', glyph('Flag', 18), 'pin', 'Track this project')
+    const progress = zones
+      .map((region) => {
+        const level = built(s, region)
+        const information = homeName[region] + ' · ' + level + ' / 10'
+        return join(
+          'focus:' + region,
+          art(homeIcon[region]) + '<b>' + level + '</b>',
+          'slot' + (region === z ? ' chosen' : ''),
+          information,
+        )
+      })
+      .join('')
+    return `<div class="order-note">
+      <div class="split harbor-row">${join('harbor', art('harbor') + 'Amberport ' + glyph('Eye', 16), 'link port-link')}<b>${totalBuilt(s)} / 50</b></div>
+      <div class="slots districts">${progress}</div>
+      <div class="sender port-sender">${art(p.voyage ? 'voyage' : portrait[z])}<div>
+        <small>${homeName[z]} · ${text}</small><h3>${job.title}</h3>
+      </div>${track}</div>
+      ${p.load === 0 ? '<p class="letter">' + job.story + '</p>' : ''}
+    </div>
+    <div class="order-needs">
+      <div class="costs">
+      ${join('go:' + z, art(z) + '<span>' + field + '<small>' + locales[z].name + '</small></span><strong>' + abbr(p.done) + '<em> / ' + abbr(p.target) + '</em></strong>' + glyph(due ? 'ChevronRight' : 'CircleCheck', 18), 'require work' + (due ? '' : ' met'), p.work === 'gather' ? 'Harvest points · Hit +1 · Spark +5 · Plant +12' : '', '')}
+      ${pairs(job.cost)
+        .map(([id, n]) => this.costButton(id, n))
+        .join('')}
+      ${p.fee ? `<div class="money ${p.fee > s.coins ? 'short' : 'met'}">${art('coin')} Coins <b>${abbr(s.coins)} / ${number(p.fee)}</b>${p.fee <= s.coins ? glyph('CircleCheck', 18) : ''}</div>` : ''}
+      </div>
+      ${this.materials()}
+      <div class="reward">
+        ${job.coins ? art('coin') + '<b>+' + abbr(job.coins) + '</b>' : ''}
+        ${art('xp')}<b>+${number(job.xp)}</b>
+        ${increase ? art(z) + '<b>+' + increase + '% yield</b>' : ''}
+      </div>
+    </div><!--action-->${action}`
   }
   private journal() {
     const g = this.sim,
@@ -396,63 +705,66 @@ export class Book {
       job = this.job
     const side = this.order >= 0,
       hasSides = s.contracts.length > 0
-    const segment = `<div class="choices order-filter">${choice('order:main', 'К маяку · ' + s.step + '/' + orders.length, !side)}${choice('order:0', 'Жители' + (hasSides ? ' · ' + s.contracts.length : ' после № 2'), side, hasSides)}</div>`
-    if (!job)
-      return (
-        segment +
-        `<div class="conclusion">${art('tower')}<h3>Маяк зажжён</h3><p>Долина снова видит свет. Жители оставили новые просьбы, а в рюкзаке ещё найдётся место для редкостей.</p>${btn('order:0', 'К жителям ' + glyph('ChevronRight', 16))}${btn('award', 'Мои успехи', true, 'line')}</div>`
-      )
+    const segment = hasSides
+      ? `<div class="choices order-filter">${choice('order:main', s.step === orders.length ? 'Harbor' : 'Beacon', !side)}${choice('order:0', 'Requests', side)}</div>`
+      : ''
+    if (job.project) return segment + this.harborCard(job)
     const paid = canPay(job.cost, s.bag),
       make = canMake(g, job.cost)
     const bill = this.bill,
       neu = job.unlock
     const where = pairs(bill.needs)
     const currentNeed = where.find(([id]) => items[id].zone === s.zone) ?? where[0]
-    const route = currentNeed ? items[currentNeed[0]].zone : s.zone
     const card = side
-      ? `<div class="requests">${s.contracts.map((o, i) => `<button type="button" class="${this.order === i ? 'on' : ''}" data-do="order:${i}">${art(portrait[o.zone])}<span>${o.title}</span>${canPay(o.cost, s.bag) ? glyph('Check', 14) : ''}</button>`).join('')}</div>`
+      ? `<div class="requests">${s.contracts.map((o, i) => `<button type="button" class="${this.order === i ? 'on' : ''}" aria-pressed="${this.order === i}" data-do="order:${i}">${art(portrait[o.zone])}<span>${o.title}</span>${canPay(o.cost, s.bag) || canMake(g, o.cost) ? glyph('Check', 14) : ''}</button>`).join('')}</div>`
       : ''
+    const track =
+      !side && this.pinned === -1
+        ? ''
+        : join(
+            this.pinned === this.order ? 'unpin' : 'pin',
+            glyph('Flag', 18),
+            'pin' + (this.pinned === this.order ? ' flagged' : ''),
+            this.pinned === this.order ? 'Stop tracking' : 'Track this order',
+          )
+    const action = paid
+      ? btn(
+          'deliver',
+          glyph('Check', 18) + ' ' + (job.landmark && !neu ? 'Light the beacon' : 'Deliver to ' + job.client),
+        )
+      : make
+        ? btn('prepare', glyph('Hammer', 18) + ' Craft order')
+        : this.route(currentNeed[0], true)
     return (
       segment +
       card +
       `<div class="order-note">
-    ${!side ? chapterAt(job.zone, s.step) : ''}
-    <div class="sender">${art(portrait[job.zone])}<div><small>${job.client} · ${role[job.zone]}</small><h3>${job.title}</h3></div>
-      ${!side && this.pinned === -1 ? '' : join(this.pinned === this.order ? 'unpin' : 'pin', glyph('Flag', 18), 'pin' + (this.pinned === this.order ? ' flagged' : ''), this.pinned === this.order ? 'Вернуться к основному заказу' : 'Отслеживать на экране')}
+      ${side ? '' : chapterAt(job.zone, s.step)}
+      <div class="sender">${art(portrait[job.zone])}<div>
+        <small>${job.client} · ${role[job.zone]}</small><h3>${job.title}</h3>
+      </div>${track}</div>
+      <p class="letter">${job.story}</p>
     </div>
-    <p class="letter">${job.story}</p>
-    </div><div class="order-needs">
-    ${separator('Для заказа')}
-    ${this.cost(job.cost)}
-    ${
-      !paid && bill.batches.length
-        ? `<div class="prep">
-      ${
-        where.length
-          ? `<b>Осталось добыть</b><div class="mini-items">${where.map(([k, n]) => join('go:' + items[k].zone, art(k) + number(n), 'material-pin', items[k].name + ' · ' + locales[items[k].zone].name)).join('')}</div>`
-          : `<b>В мастерской</b><div class="mini-items">${bill.batches.map((b) => join('recipe:' + b.id, art(b.id) + number(b.batches), 'material-pin', items[b.id].name)).join('')}</div>`
-      }
-      </div>`
-        : ''
-    }
-    ${separator('Награда')}
-    <div class="reward">${art('coin')}<b>+${number(job.coins)}</b>${art('xp')}<b>+${number(job.xp)}</b> опыта</div>
-    ${neu ? '<div class="news">' + art(neu) + 'Откроется локация «' + locales[neu].name + '»</div>' : ''}
-    ${side ? this.garlands() : ''}
-    </div><!--action-->
-    ${
-      paid
-        ? btn('deliver', glyph('Check', 18) + ' ' + (job.landmark && !neu ? 'Зажечь маяк' : 'Выполнить заказ'))
-        : make
-          ? btn('prepare', glyph('Hammer', 18) + ' Изготовить всё для заказа')
-          : btn(
-              'go:' + route,
-              (route === s.zone ? 'Продолжить добычу' : locales[route].name) + ' ' + glyph('ArrowRight', 18),
-              true,
-              'route',
-            )
-    }`
+    <div class="order-needs">
+      ${this.cost(job.cost)}
+      ${this.materials()}
+      <div class="reward">${art('coin')}<b>+${number(job.coins)}</b>${art('xp')}<b>+${number(job.xp)} XP</b></div>
+      ${neu ? '<div class="news">' + art(neu) + 'Opens ' + locales[neu].name + '</div>' : ''}
+      ${side ? this.garlands() : ''}
+    </div><!--action-->${action}`
     )
+  }
+  private materials() {
+    const bill = this.bill
+    if (!bill.batches.length) return ''
+    const missing = pairs(bill.needs)
+    return `<div class="prep">
+      ${
+        missing.length
+          ? `<b>Still needed</b><div class="mini-items">${missing.map(([k, n]) => join('go:' + items[k].zone, art(k) + number(n), 'material-pin', items[k].name + ' · ' + locales[items[k].zone].name, number(n) + ' ' + items[k].name + ' · ' + locales[items[k].zone].name)).join('')}</div>`
+          : `<b>Ready to craft</b><div class="mini-items">${bill.batches.map((b) => join('recipe:' + b.id, art(b.id) + number(b.batches), 'material-pin', items[b.id].name, items[b.id].name + ' × ' + number(b.batches))).join('')}</div>`
+      }
+     </div>`
   }
   // Let the browser rasterize the paper, lettering and shadows under the loading screen.
   // This avoids compiling the UI shaders during the first slide-in animation.
@@ -493,9 +805,9 @@ export class Book {
                 : this.other(page)
     const left =
       page === 'guide' || page === 'confirm' || page === 'restore'
-        ? join('config', glyph('ArrowLeft'), 'back', 'Назад')
-        : page === 'award'
-          ? join('bag', glyph('ArrowLeft'), 'back', 'Рюкзак')
+        ? join('config', glyph('ArrowLeft'), 'back', 'Back')
+        : page === 'award' || page === 'cabinet'
+          ? join('bag', glyph('ArrowLeft'), 'back', 'Bag')
           : page === 'craft' && this.returnTo
             ? join('return', glyph('ArrowLeft'), 'back', names[this.returnTo])
             : ''
@@ -511,10 +823,10 @@ export class Book {
                   ? (this.justUnlocked ?? 'map')
                   : page,
           )
-    const title = `<header>${left}${pageIcon}<h2 id="panel-title">${names[page]}</h2>${join('close', glyph('X', 20), 'close', 'Закрыть · Esc')}</header>`
+    const title = `<header>${left}${pageIcon}<h2 id="panel-title">${names[page]}</h2>${join('close', glyph('X', 20), 'close', 'Close · Esc')}</header>`
     const [content, action] = body.split('<!--action-->')
     const more =
-      '<button class="more-content" data-do="down" type="button" aria-label="Прокрутить ниже" hidden>' +
+      '<button class="more-content" data-do="down" type="button" aria-label="Scroll down" hidden>' +
       glyph('ChevronDown', 16) +
       '</button>'
     const markup =
@@ -567,9 +879,9 @@ export class Book {
     const n = this.sim.s.deliveries
     const count = decorations(n)
     const next = zones[count]
-    return `<div class="garlands">${art('lantern')}<div><b>Праздничные огни</b>
-      <small>${next ? locales[next].name + ' · ' + n + ' / ' + (count + 1) * 5 + ' просьб' : 'Украшены все пять локаций'}</small>
-      </div>${count ? `<button type="button" class="toggle" role="switch" aria-label="Показывать праздничные огни" aria-checked="${this.pref.garlands}" data-do="toggle:garlands"><i></i></button>` : ''}</div>`
+    return `<div class="garlands">${art('lantern')}<div><b>Festival lights</b>
+      <small>${next ? locales[next].name + ' · ' + n + ' / ' + (count + 1) * 5 + ' requests' : 'Lights in every region'}</small>
+      </div>${count ? `<button type="button" class="toggle" role="switch" aria-label="Show festival lights" aria-checked="${this.pref.garlands}" data-do="toggle:garlands"><i></i></button>` : ''}</div>`
   }
   private travel() {
     const g = this.sim,
@@ -591,42 +903,40 @@ export class Book {
         const [x, y] = coords[i],
           unlocked = g.unlocked(z),
           live = z === s.zone
-        return `<button data-do="dest:${z}" style="left:${x}%;top:${y}%" class="pin-place${unlocked ? '' : ' shut'}${z === chosen ? ' chosen' : ''}${live ? ' live' : ''}">
+        return `<button data-do="dest:${z}" style="left:${x}%;top:${y}%" aria-pressed="${chosen === z}" aria-label="${locales[z].name}${!unlocked ? ' · Locked' : live ? ' · Current' : ''}" class="pin-place${unlocked ? '' : ' shut'}${z === chosen ? ' chosen' : ''}${live ? ' live' : ''}">
         ${live ? glyph('MapPin', 17) : unlocked ? glyph('ChevronRight', 16) : glyph('LockKeyhole', 15)}${art(z)}<span>${locales[z].name}</span></button>`
       })
       .join('')
     const previous = orders[firstStep(chosen) - 1]
     const action = open
-      ? btn('go:' + chosen, (s.zone === chosen ? 'Вернуться' : 'Перейти') + glyph('ArrowRight', 17))
-      : btn('story', 'К заказам ' + glyph('ArrowRight', 16), true, 'line')
+      ? btn('go:' + chosen, (s.zone === chosen ? 'Back' : 'Travel') + glyph('ArrowRight', 17))
+      : btn('story', 'Orders ' + glyph('ArrowRight', 16), true, 'line')
     return `
     <div class="map-art"><div class="map-paper"><img alt="" class="panorama" width="1672" height="941" src="${asset('art/valley.webp')}">
-      ${zones.map((z, i) => `<button aria-label="${locales[z].name}" tabindex="-1" type="button" class="map-hotspot${chosen === z ? ' current' : ''}" data-do="region:${z}" style="left:${coords[i][0]}%;top:${coords[i][1] - 12}%"></button>`).join('')}
+      ${zones.map((z, i) => `<span aria-hidden="true" class="map-hotspot${chosen === z ? ' current' : ''}" data-do="region:${z}" style="left:${coords[i][0]}%;top:${coords[i][1] - 12}%"></span>`).join('')}
     </div>${markers}</div>
     <div class="map-info">${art(chosen)}
     <div><h3>${zone.name}</h3>
-      ${cleared ? join('view:' + chosen, glyph('Eye', 16) + finished, 'link inspect', 'Осмотреть · ' + finished) : '<p>' + (!open ? 'Откроется после заказа № ' + firstStep(chosen) + ' «' + previous.title + '».' : zone.description) + '</p>'}
+      ${cleared ? join('view:' + chosen, glyph('Eye', 16) + finished, 'link inspect', 'View · ' + finished) : '<p>' + (!open ? 'Complete order ' + firstStep(chosen) + ' · ' + previous.title : zone.description) + '</p>'}
       <div class="map-items">${raw[chosen].map((k) => '<span data-tip="' + items[k].name + '">' + art(k) + '</span>').join('')}
-      ${open && festive(chosen, s.deliveries) && this.pref.garlands ? '<span class="festive" data-tip="Праздничные огни">' + art('lantern') + '</span>' : ''}</div>
-    </div>${action}</div>`
+      ${open && festive(chosen, s.deliveries) && this.pref.garlands ? '<span class="festive" data-tip="Festival lights">' + art('lantern') + '</span>' : ''}</div>
+    </div>${action}</div>${s.step === orders.length ? join('harbor', art('harbor') + ' Amberport ' + glyph('ArrowRight', 16), 'link harbor-map') : ''}`
   }
   private offline() {
     if (offlineState === 'hidden') return ''
     const loading = offlineState === 'loading',
       ready = offlineState === 'ready'
     const label = ready
-      ? 'Игра доступна без сети'
+      ? 'Ready offline'
       : loading
-        ? 'Сохраняем файлы…'
+        ? 'Saving files…'
         : offlineState === 'failed'
-          ? 'Повторить загрузку'
-          : 'Сохранить для игры без сети'
+          ? 'Try again'
+          : 'Save for offline play'
     const hint =
-      offlineState === 'failed'
-        ? '<p class="aside">Не удалось сохранить файлы. Проверьте соединение и свободное место в браузере.</p>'
-        : ''
+      offlineState === 'failed' ? '<p class="aside">Check your connection and free space, then try again.</p>' : ''
     return (
-      separator('Без интернета', ready ? 'Готово' : 'около 18 МБ') +
+      separator('Offline play', ready ? 'Saved' : 'About 19 MB') +
       hint +
       btn('offline', glyph(ready ? 'Check' : 'Download', 16) + ' ' + label, !loading && !ready, 'line')
     )
@@ -637,99 +947,129 @@ export class Book {
       `<label class="volume"><span>${name}</span><input aria-label="${name}" type="range" min="0" max="100" step="1" value="${p[k]}" data-range="${k}" style="--volume:${p[k]}%"><output>${p[k]}%</output></label>`
     const toggle = (k: 'motion' | 'continuous' | 'numbers' | 'showHints' | 'garlands', name: string, hint = '') =>
       `<button class="toggle" role="switch" aria-checked="${p[k]}" data-do="toggle:${k}"><span>${name}${hint ? '<small>' + hint + '</small>' : ''}</span><i></i></button>`
-    const clock = new Date(this.saves.savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-    return `<div class="split setting-pair">${join('guide', glyph('CircleHelp', 19) + ' Как играть', 'link')}${document.fullscreenEnabled ? join('screen', glyph(document.fullscreenElement ? 'Shrink' : 'Expand', 18) + (document.fullscreenElement ? ' Свернуть' : ' Во весь экран'), 'link') : ''}</div>
-      ${separator('Звук', join('mute', glyph(p.muted ? 'VolumeX' : 'Volume2', 17) + (p.muted ? ' Включить' : ' Отключить'), 'link'))}
-      <div class="sliders">${slider('music', 'Музыка')}${slider('ambient', 'Окружение')}${slider('sounds', 'Эффекты')}</div>
-      ${separator('Игра', join('photo', glyph('Camera', 17) + ' Фоторежим', 'link'))}
-      ${toggle('continuous', 'Непрерывная добыча', 'Один клик запускает добычу, второй останавливает')}
-      ${toggle('motion', 'Анимации и покачивание')}
-      ${toggle('numbers', 'Числа урона')}
-      ${toggle('showHints', 'Подсказки')}
-      ${decorations(this.sim.s.deliveries) ? toggle('garlands', 'Праздничные огни') : ''}
-      <div class="split quality"><span>Качество</span><div class="choices">${['low', 'auto', 'high'].map((q, i) => choice('quality:' + q, ['Низкое', 'Авто', 'Высокое'][i], p.quality === q)).join('')}</div></div>
-      ${separator('Сохранение', this.saves.ok ? 'Сохранено в ' + clock : this.saves.conflict ? 'Только вручную' : 'Хранилище недоступно')}
-      ${this.saves.ok ? '' : this.saves.conflict ? '<p class="aside">В другой вкладке сохранение изменилось. Здесь автосохранение остановлено. Скачайте эту копию перед выходом. Чтобы открыть последнюю запись, обновите страницу.</p>' : '<p class="aside">Перед выходом скачайте прогресс. Когда вернётесь, загрузите этот файл.</p>'}
-      <div class="pair">${btn('export', glyph('Download', 16) + ' Скачать', true, 'line')}${btn('import', glyph('Upload', 16) + ' Загрузить', true, 'line')}</div>
-      ${join('confirm', glyph('RotateCcw', 15) + ' Начать заново', 'link caution')}${this.offline()}`
+    const clock = new Date(this.saves.savedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    return `<div class="split setting-pair">${join('guide', glyph('CircleHelp', 19) + ' How to play', 'link')}${document.fullscreenEnabled ? join('screen', glyph(document.fullscreenElement ? 'Shrink' : 'Expand', 18) + (document.fullscreenElement ? ' Exit fullscreen' : ' Fullscreen'), 'link') : ''}</div>
+      ${separator('Audio', join('mute', glyph(p.muted ? 'VolumeX' : 'Volume2', 17) + (p.muted ? ' Unmute' : ' Mute'), 'link'))}
+      <div class="sliders">${slider('music', 'Music')}${slider('ambient', 'Ambience')}${slider('sounds', 'Effects')}</div>
+      ${separator('Game', join('photo', glyph('Camera', 17) + ' Photo mode', 'link'))}
+      ${toggle('continuous', 'Tap to auto harvest', 'Tap the source again to stop')}
+      ${toggle('motion', 'Motion effects')}
+      ${toggle('numbers', 'Damage numbers')}
+      ${toggle('showHints', 'Hints')}
+      ${decorations(this.sim.s.deliveries) ? toggle('garlands', 'Festival lights') : ''}
+      <div class="split quality"><span>Graphics</span><div class="choices">${['low', 'auto', 'high'].map((q, i) => choice('quality:' + q, ['Low', 'Auto', 'High'][i], p.quality === q)).join('')}</div></div>
+      ${separator('Save', this.saves.ok ? 'Saved at ' + clock : this.saves.conflict ? 'Manual only' : 'Autosave off')}
+      ${this.saves.ok ? '' : this.saves.conflict ? '<p class="aside">Another tab updated this save. Download a copy to keep this game, or reload for the latest save.</p>' : '<p class="aside">Download a copy before leaving, then load it to resume.</p>'}
+      <div class="pair">${btn('export', glyph('Download', 16) + ' Save a copy', true, 'line')}${btn('import', glyph('Upload', 16) + ' Load save', true, 'line')}</div>
+      ${this.offline()}${join('confirm', glyph('RotateCcw', 15) + ' New game', 'link caution')}`
+  }
+  ally?: Zone
+  private friendship(z: Zone) {
+    const s = this.sim.s,
+      seen = s.friends[z],
+      b = s.bonds[z],
+      level = hearts(b),
+      game = outings[z]
+    const open = invited(s, z),
+      n = nextPlay(b)
+    const here = s.zone === z
+    const action =
+      open && here
+        ? btn('play-friend', glyph('Play', 16) + ' Play', true, 'solid small')
+        : btn('go:' + z, (here ? 'Back' : locales[z].name) + ' ' + glyph('ArrowRight', 16), true, 'line small')
+    const status = !seen
+      ? 'Greet your friend in ' + locales[z].name + '.'
+      : s.step === 0
+        ? 'Complete your first order.'
+        : open
+          ? game.rule
+          : n + ' more ' + word(n, 'hit') + ' to play'
+    const progress =
+      level === 5 ? 'Max bond' : b.stars + ' / ' + heartsAt[level] + ' ' + word(heartsAt[level], 'star')
+    return `<div class="paper friendship">
+      ${art(friends[z].icon)}<div><h4>${game.name}</h4>
+      <p>${status}</p></div>
+      ${action}
+      ${seen ? '<div class="bond"><span>' + Array.from({ length: 5 }, (_, i) => '<i class="' + (level > i ? 'lit' : '') + '">♥</i>').join('') + '</span><b>' + progress + '</b><small>+' + level * 2 + '% yield</small></div>' : ''}
+    </div>`
   }
   private awards() {
     const g = this.sim,
       s = g.s
     const badges = achievements(g)
     return `<div class="stats">
-      <div><b>${playingTime(s.stats.seconds)}</b><span>В долине</span></div>
-      <div><b>${number(s.stats.hits)}</b><span>Удары</span></div>
-      <div><b>${number(s.stats.precise)}</b><span>Точные</span></div>
-      <div><b>${number(s.stats.crafts)}</b><span>Изделия</span></div>
+      <div><b>${playingTime(s.stats.seconds)}</b><span>Play time</span></div>
+      <div><b>${number(s.stats.hits)}</b><span>Hits</span></div>
+      <div><b>${number(s.stats.precise)}</b><span>Sparks</span></div>
+      <div><b>${number(s.stats.crafts)}</b><span>Crafted</span></div>
     </div>
-    ${separator('Альбом встреч', zones.filter((z) => s.friends[z]).length + ' / ' + zones.length)}
+    ${separator('Friends', zones.filter((z) => s.friends[z]).length + ' / ' + zones.length)}
     <div class="slots friends">${zones
       .map((z) =>
         join(
-          g.unlocked(z) ? 'go:' + z : 'dest:' + z,
-          art(friends[z].icon) + (s.friends[z] ? '' : g.unlocked(z) ? '<i>?</i>' : glyph('LockKeyhole', 13)),
-          'slot' + (s.friends[z] ? ' met' : ' shy'),
+          g.unlocked(z) ? 'companion:' + z : 'dest:' + z,
+          art(friends[z].icon) +
+            (s.friends[z]
+              ? invited(s, z)
+                ? '<i class="play-ready">' + glyph('Play', 11) + '</i>'
+                : hearts(s.bonds[z])
+                  ? '<b>♥ ' + hearts(s.bonds[z]) + '</b>'
+                  : ''
+              : g.unlocked(z)
+                ? '<i>?</i>'
+                : glyph('LockKeyhole', 13)),
+          'slot' + (s.friends[z] ? ' met' : ' shy') + (this.ally === z ? ' chosen' : ''),
           (s.friends[z] ? friends[z].name + ' · ' : '') + locales[z].name,
         ),
       )
       .join('')}</div>
-    ${zones.every((z) => s.friends[z]) ? '' : '<p class="aside">Нажмите на зверька в его локации, чтобы добавить портрет в альбом.</p>'}
-    ${separator('Достижения', badges.filter((a) => a.v >= a.n).length + ' / ' + badges.length)}
+    ${this.ally ? this.friendship(this.ally) : zones.every((z) => s.friends[z]) ? '' : '<p class="aside">Greet an animal to add its portrait.</p>'}
+    ${separator('Milestones', badges.filter((a) => a.v >= a.n).length + ' / ' + badges.length)}
     <div class="perks">${badges
       .map(
         (a) => `<div class="perk trophy ${a.v >= a.n ? 'done' : ''}">${art(a.art)}
       <div><h4>${a.title}</h4><p>${a.desc}</p></div><b>${a.v >= a.n ? glyph('Trophy', 21) : number(a.v) + '/' + a.n}</b></div>`,
       )
       .join('')}</div>
-    ${s.step === orders.length ? btn('end', 'Снова увидеть финал') : ''}`
+    ${s.step === orders.length ? btn('end', 'Read the ending') : ''}`
   }
   private guide() {
     const list = [
       [
         'axe',
-        'Добыча',
-        'Нажимайте на источник или удерживайте кнопку мыши, палец или пробел. Попадание по золотой искре удваивает силу удара и приносит монету.',
+        'Harvest',
+        'Tap or hold the main resource. After your first order, the tool button can keep going for you.',
       ],
-      [
-        'coin',
-        'Золотая россыпь',
-        'Каждая третья искра приносит горсть дополнительного сырья. Пропущенные искры не сбрасывают счёт.',
-      ],
-      [
-        'wood',
-        'Сбор',
-        'Проведите курсором по добыче или коснитесь её. Через пару секунд оставшиеся предметы сами полетят в рюкзак.',
-      ],
-      [
-        'amber',
-        'Сюрпризы',
-        'Редкая находка может выпасть при любом ударе. Каждый восьмой источник даёт её наверняка. Особые растения появляются ненадолго и отдают добычу за один удар.',
-      ],
+      ['coin', 'Gold sparks', 'Sparks give a critical hit and a coin. Every third one adds bonus loot.'],
+      ['wood', 'Collect', 'Hover or tap for a quick pickup. The rest flies into your bag.'],
+      ['amber', 'Finds', 'Every eighth clear guarantees a rare item. Tap a wild plant while it’s in bloom.'],
       [
         'squirrel',
-        'Встречи',
-        'Нажмите на зверька, чтобы погладить его. Портрет останется в альбоме встреч. Ищите его в разделе «Успехи» в рюкзаке.',
+        'Friends',
+        'Greet an animal to meet it. Tap a friend with a gift to play. Each heart adds 2% to the local harvest.',
       ],
       [
         'orders',
-        'Путь к маяку',
-        'Нажмите на портрет жителя, чтобы увидеть его заказ. Выполняйте задания на вкладке «К маяку», чтобы попасть в новые места. Побочные просьбы не ограничены по времени.',
+        'Orders',
+        'Select a portrait to see the order. The play button gathers what you need in one region, then stops.',
+      ],
+      ['lantern', 'Festival lights', 'Every five requests light up another region. Requests never expire.'],
+      ['craft', 'Craft', 'Pick an ingredient to see its recipe. Gather everything to craft an order in one go.'],
+      ['perks', 'Upgrades', 'Improve tools with supplies. Each level gives one skill point.'],
+      [
+        'cabinet',
+        'Curios',
+        'Gilded sources can drop keepsakes. Each star gives 1% more of the local secondary material.',
       ],
       [
-        'lantern',
-        'Праздничные огни',
-        'За каждые пять просьб на вкладке «Жители» соседи украсят ещё одну локацию. Огни можно включать и выключать в настройках.',
+        'harbor',
+        'Amberport',
+        'After the beacon, choose a district in Orders. Each region tracks its own work. An ordinary hit earns one harvest point, a spark earns five and a plant earns twelve.',
       ],
       [
-        'craft',
-        'Мастерская',
-        'Выберите материал в заказе, чтобы узнать рецепт. Когда всё сырьё собрано, можно сразу изготовить всю партию для заказа.',
-      ],
-      [
-        'perks',
-        'Развитие',
-        'Улучшайте инструменты за материалы и монеты. Опыт даёт уровни и очки навыков. В рюкзаке можно посмотреть все свои достижения.',
+        'voyage',
+        'Voyages',
+        'Finish ten builds in a district to open its shipping routes. Repaint your buildings at the harbor.',
       ],
     ]
     return (
@@ -738,20 +1078,22 @@ export class Book {
         .map(([icon, name, line]) => `<div>${art(icon)}<div><h4>${name}</h4><p>${line}</p></div></div>`)
         .join('') +
       '</div>' +
-      separator('Клавиши') +
+      separator('Keyboard') +
       '<dl class="keys">' +
       [
-        ['Пробел', 'Добыча'],
-        ['E', 'Собрать с земли'],
-        ['Q', 'Ударить по искре'],
-        ['F', 'Собрать растение'],
-        ['V', 'Погладить зверька'],
-        ['1–5', 'Перейти в локацию'],
-        ['B · T · C · K · J', 'Вкладки меню'],
-        ['M', 'Карта'],
-        ['H', 'Фоторежим'],
-        ['F1', 'Как играть'],
-        ['Esc', 'Назад или настройки'],
+        ['Space', 'Harvest'],
+        ['A', 'Auto harvest'],
+        ['E', 'Collect all'],
+        ['Q', 'Hit spark'],
+        ['F', 'Pick plant'],
+        ['V', 'Greet or play'],
+        ['1–5', 'Travel'],
+        ['B · T · C · K · J', 'Menu tabs'],
+        ['M', 'Map'],
+        ['P', 'Harbor'],
+        ['H', 'Photo mode'],
+        ['F1', 'How to play'],
+        ['Esc', 'Back or settings'],
       ]
         .map(([key, ex]) => '<dt>' + key + '</dt><dd>' + ex + '</dd>')
         .join('') +
@@ -763,34 +1105,35 @@ export class Book {
     if (page === 'map') return this.travel()
     if (page === 'config') return this.settings()
     if (page === 'award') return this.awards()
+    if (page === 'cabinet') return this.cabinet()
     if (page === 'guide') return this.guide()
     if (page === 'confirm' || page === 'restore') {
       const reset = page === 'confirm'
-      return `<div class="conclusion">${art(reset ? 'bag' : 'orders')}<h3>${reset ? 'Начать сначала?' : 'Заменить текущую игру?'}</h3>
-        <p>${reset ? 'Все предметы, улучшения и заказы будут сброшены.' : 'В файле выполнено заказов по сюжету — ' + this.importedStep + ' из ' + orders.length + '. Текущий прогресс заменится данными из файла.'}</p>
-        ${this.saves.ok ? '' : '<p>Автосохранение недоступно. Изменения останутся в этой вкладке до её закрытия. Скачайте файл, чтобы продолжить позже.</p>'}
-        ${btn('export', glyph('Download', 17) + ' Скачать текущую игру', true, 'line')}
-        ${btn(reset ? 'reset' : 'accept', reset ? 'Сбросить прогресс' : 'Загрузить сохранение', true, reset ? 'red' : 'solid')}${btn('config', 'Отмена', true, 'plain')}</div>`
+      return `<div class="conclusion">${art(reset ? 'bag' : 'orders')}<h3>${reset ? 'Start over?' : 'Replace this game?'}</h3>
+        <p>${reset ? 'This clears your supplies, upgrades and all progress.' : 'Orders completed in this save · ' + this.importedStep + ' of ' + orders.length + '. Loading it will replace your current game.'}</p>
+        ${this.saves.ok ? '' : '<p>Autosave is off. Download a copy before closing this tab.</p>'}
+        ${btn('export', glyph('Download', 17) + ' Save current game', true, 'line')}
+        ${btn(reset ? 'reset' : 'accept', reset ? 'Reset progress' : 'Load save', true, reset ? 'red' : 'solid')}${btn('config', 'Cancel', true, 'plain')}</div>`
     }
     const next = this.justUnlocked
     if (page === 'milestone' && next) {
       const finished = this.finishedZone ?? s.zone
       return `<div class="conclusion">
         ${chapterArt(finished)}
-        <small>Работа завершена · ${orders[milestone(finished) - 1].landmark}</small>
+        <small>Restored · ${orders[milestone(finished) - 1].landmark}</small>
         <h3>${locales[next].name}</h3>
         <p>${locales[next].description}</p>
         <div class="map-items">${raw[next].map((id) => '<div data-tip="' + items[id].name + '">' + art(id) + '</div>').join('')}</div>
-        ${btn('go:' + next, 'В путь ' + glyph('ArrowRight', 17))}${btn('close', 'Остаться здесь', true, 'plain')}</div>`
+        ${btn('go:' + next, 'Travel ' + glyph('ArrowRight', 17))}${btn('close', 'Stay here', true, 'plain')}</div>`
     }
     if (page === 'end') {
       return `<div class="conclusion epilogue">
-        ${chapterArt('snow')}<h3>Свет над долиной</h3>
-        <p>Сперва на свет ответила лодка Саввы. Затем в окне мельницы замерцела свеча. У грота Барт поднял фонарь, а в роще Мира разожгла костёр.</p>
-        <p>От вершины до старого дуба снова видна дорога домой.</p>
-        <div class="stats"><div>${fig(s.step)}<span>Заказы</span></div><div>${fig(this.sim.level().level)}<span>Уровень</span></div><div>${fig(allIds.filter((k) => s.found[k]).length)}<span>Находки</span></div></div>
-        <p class="aside">В долине остались просьбы жителей, редкие находки и достижения.</p>
-        ${btn('close', 'Продолжить игру')}${btn('award', 'Мои успехи', true, 'line')}
+        ${chapterArt('snow')}<h3>A light in every window</h3>
+        <p>Savva lit a lamp on the river. A candle flickered in the mill. Bart raised a lantern at the mine and Mira built a bonfire under the oak.</p>
+        <p>For the first time since the storm, the whole valley can see the way home.</p>
+        <div class="stats"><div>${fig(s.step)}<span>Orders</span></div><div>${fig(this.sim.level().level)}<span>Level</span></div><div>${fig(allIds.filter((k) => s.found[k]).length)}<span>Items</span></div></div>
+        <p class="aside">Beyond the lighthouse, the harbor is ready to rebuild.</p>
+        ${btn('harbor', art('harbor', 'preview-tool') + ' Visit Amberport')}${btn('close', 'Keep playing', true, 'line')}
       </div>`
     }
     return ''

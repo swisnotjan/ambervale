@@ -1,5 +1,15 @@
 import {
   createGame,
+  homeBonus,
+  homeIcon,
+  project,
+  totalBuilt,
+  invited,
+  nextPlay,
+  outings,
+  gilded,
+  curios,
+  curioRank,
   items,
   orders,
   raw,
@@ -21,13 +31,17 @@ import { World } from './render/world'
 import type { ScreenPoint } from './render/weather'
 import { Sound } from './sound'
 import { Hud } from './ui/hud'
+import { FieldPlay } from './ui/outing'
+import { Port } from './ui/port'
 import { PhotoMode } from './ui/photo'
 import { keepOffline } from './offline'
 import { Book, achievements } from './ui/book'
 import {
+  glyph,
   toolArt,
   tabs,
   activeOrder,
+  readyProject,
   restored,
   milestone,
   canMake,
@@ -57,6 +71,11 @@ export class Adventure {
   sim: Simulation
   world: World
   hud: Hud
+  private port: Port
+  private activity: FieldPlay
+  private invite = 0
+  private inviteButton: HTMLButtonElement
+  private keyboard = false
   private photo: PhotoMode
   audio: Sound
   pref: Preferences
@@ -71,6 +90,7 @@ export class Adventure {
   private pointer: ScreenPoint | null = null
   private hold = false
   private auto = false
+  private gatheringOrder = false
   private pauseFrame = false
   private plantDue = 14
   private plantSeconds = 0
@@ -90,9 +110,7 @@ export class Adventure {
   private bookDirty = false
   private doneFlags: boolean[] = []
   private lastLevel = 1
-  private hintCollect = true
   private hintGold = true
-  private hintTool = true
   private achievementsWait = 0
   private cachedReady = false
   constructor(canvas: HTMLCanvasElement) {
@@ -105,13 +123,41 @@ export class Adventure {
     this.world.quality = this.pref.quality
     this.loadZone()
     this.hud = new Hud(this.sim, this.world, this.pref)
+    this.inviteButton = document.querySelector<HTMLButtonElement>('#invite')!
+    this.activity = new FieldPlay(
+      this.world,
+      this.sim,
+      this.audio,
+      () => {
+        this.refresh(false)
+        this.persist()
+      },
+      () => {
+        this.refresh(false)
+        this.hud.resize()
+      },
+    )
+    this.port = new Port(
+      this.world,
+      this.sim,
+      this.audio,
+      (z) => {
+        this.world.render(0)
+        if (z) this.setDistrict(z)
+        else this.refresh(false)
+      },
+      () => {
+        this.markDirty()
+        this.persist()
+      },
+    )
     this.photo = new PhotoMode(this.world, () => this.audio.cue('open'))
     this.book = new Book(this.sim, this.hud, this.pref, this.saves)
     this.hud.resize()
     this.hud.update(this.book.pinned)
     this.readMilestones()
     if (!this.saves.ok) this.warnStorage()
-    else if (this.saves.recovered) this.hud.toast('Загружена резервная копия', 'orders')
+    else if (this.saves.recovered) this.hud.toast('Backup restored', 'orders')
     this.bind()
     this.audio.prepare()
     this.last = performance.now()
@@ -120,9 +166,7 @@ export class Adventure {
   private readMilestones() {
     this.lastLevel = this.sim.level().level
     const s = this.sim.s
-    this.hintCollect = s.stats.hits < 3
     this.hintGold = s.stats.hits < 16
-    this.hintTool = s.tools.forest === 1
     this.doneFlags = achievements(this.sim).map((a) => a.v >= a.n)
   }
   private get s() {
@@ -135,7 +179,15 @@ export class Adventure {
     return activeOrder(this.sim, this.book.pinned)
   }
   private get playing() {
-    return !this.photo.active && !this.busy && !this.book.modal && !this.pauseFrame && !document.hidden
+    return (
+      !this.activity.active &&
+      !this.port.active &&
+      !this.photo.active &&
+      !this.busy &&
+      !this.book.modal &&
+      !this.pauseFrame &&
+      !document.hidden
+    )
   }
   private get mark() {
     if (this.markLife <= 0 || !this.world.ready || !this.playing) return null
@@ -147,9 +199,12 @@ export class Adventure {
     const z = this.s.zone,
       w = this.world
     this.audio.location(z)
+    this.petDelay = 0
+    this.invite = 0
+    if (this.inviteButton) this.inviteButton.hidden = true
     w.load(z, this.node.variant, restored(z, this.s.step))
     this.showDecorations()
-    w.progress(this.node.hp / this.node.max)
+    w.progress(this.node.hp / this.node.max, gilded(this.node.cleared))
     this.plantDue = this.s.stats.hits < 3 ? 14 : rand(8, 19)
     this.plantSeconds = this.markLife = 0
     this.aimAfter = Math.floor(rand(4, 7))
@@ -160,6 +215,7 @@ export class Adventure {
   }
   private stop() {
     this.finger = null
+    this.gatheringOrder = false
     this.auto = this.hold = false
     this.hud.setAuto(false)
   }
@@ -172,6 +228,7 @@ export class Adventure {
       window.addEventListener(name, f)
     const w = this.world.canvas
     on('pointerdown', this.startAudio)
+    on('pointerdown', () => (this.keyboard = false))
     on('keydown', this.startAudio)
     w.addEventListener('contextmenu', (e) => e.preventDefault())
     w.addEventListener('pointermove', (e) => {
@@ -211,16 +268,17 @@ export class Adventure {
         return
       }
       if (aim === 'loot') return
-      if (aim !== 'source') {
+      const returning = aim === 'empty' && this.world.returningSource(p.x, p.y)
+      if (aim !== 'source' && !returning) {
         if (this.book.isBook) this.close()
         else if (this.auto) this.stop()
         return
       }
-      if (this.pref.continuous && this.auto) {
+      if (this.auto) {
         this.stop()
         return
       }
-      this.hit(false, p)
+      this.hit(false, returning ? this.world.target : p)
       this.finger = e.pointerId
       this.heldStart()
       try {
@@ -283,7 +341,7 @@ export class Adventure {
       this.stop()
       this.persist()
       this.pauseFrame = true
-      this.hud.toast('Восстанавливаем графику…', 'tools')
+      this.hud.toast('Restoring graphics…', 'tools')
     })
     w.addEventListener('webglcontextrestored', () => {
       this.world.light.shadowDirty = true
@@ -309,7 +367,8 @@ export class Adventure {
       this.command(command.dataset.do!)
       // After pointer actions on HUD controls the spacebar still belongs to the field.
       // Keyboard activation keeps focus on visible controls for accessibility.
-      if (e.detail > 0 && !this.book.hasPage && !this.busy) w.focus({ preventScroll: true })
+      if (e.detail > 0 && !this.book.hasPage && !this.busy && !this.activity.active)
+        w.focus({ preventScroll: true })
     })
     ui.addEventListener('input', (e) => {
       const el = e.target as HTMLInputElement
@@ -331,6 +390,15 @@ export class Adventure {
     })
   }
   private keyDown = (e: KeyboardEvent) => {
+    this.keyboard = true
+    if (this.activity.active) {
+      this.activity.key(e)
+      return
+    }
+    if (this.port.active) {
+      this.port.key(e)
+      return
+    }
     if (this.photo.active) {
       this.photo.key(e)
       return
@@ -393,6 +461,10 @@ export class Adventure {
       return
     }
     if (this.book.modal && !this.book.isBook && this.book.page !== 'map') return
+    if (k === 'KeyP' && this.s.step === orders.length) {
+      this.visitPort()
+      return
+    }
     if (hotkeys[k]) {
       e.preventDefault()
       this.command(hotkeys[k])
@@ -418,22 +490,60 @@ export class Adventure {
       this.hit(false, this.world.target)
       this.heldStart()
     }
+    if (k === 'KeyA') this.command('auto')
     if (k === 'KeyE') this.world.loot.catchAt(0, 0, true)
     if (k === 'KeyF' && this.world.plant) this.hit(true, this.world.crop)
     if (k === 'KeyQ' && this.mark) this.hit(false, this.mark)
     if (k === 'KeyV') this.greet()
   }
   private greet() {
+    if (this.invite > 0 && this.petDelay - 0.6 <= this.elapsed && invited(this.s) && !this.book.hasPage) {
+      this.playFriend()
+      return
+    }
     if (this.petDelay > this.elapsed) return
     this.petDelay = this.elapsed + 0.93
     const first = this.sim.greet()
     this.world.visitor.greet()
+    if (invited(this.s) && !this.book.hasPage) {
+      this.invite = 6.2
+      this.inviteButton.innerHTML = glyph('Play', 14) + outings[this.s.zone].name + (this.keyboard ? ' · V' : '')
+    }
     this.hud.greet(this.world.animal, first)
     this.audio.cue(first ? 'rare' : 'open')
     if (first) {
       this.markDirty()
       this.persist()
     }
+  }
+  private friendOffer(dt: number) {
+    const w = this.world,
+      s = this.s
+    w.invitations = this.pref.showHints && s.step > 0 && nextPlay(s.bonds[s.zone]) === 0
+    this.invite = Math.max(0, this.invite - dt)
+    const button = this.inviteButton
+    if (!this.invite || !this.playing || this.book.hasPage) {
+      if (!button.hidden) button.hidden = true
+      return
+    }
+    // Hold the invitation steady while a mouse is over it.
+    if (button.matches(':hover') && !button.hidden) return
+    button.hidden = false
+    const p = w.animal
+    const x = Math.max(8, Math.min(w.width - button.offsetWidth - 8, p.x - button.offsetWidth / 2))
+    const y = Math.max(76, p.y - Math.max(49, w.scale * 0.78) - button.offsetHeight)
+    button.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)'
+  }
+  private playFriend() {
+    if (!invited(this.s) || this.busy || this.activity.active || this.port.active) return
+    this.stop()
+    this.invite = 0
+    this.inviteButton.hidden = true
+    this.world.leave()
+    this.world.loot.flush()
+    this.book.show()
+    this.persist()
+    this.activity.start(this.keyboard)
   }
   private heldStart() {
     this.hold = true
@@ -459,6 +569,15 @@ export class Adventure {
       this.audio.cue('rare')
       if (this.pref.motion) this.world.flash = 0.093
     }
+    if (result.curio !== undefined) {
+      const index = result.curio,
+        c = curios[index],
+        count = this.s.curios[index]
+      if (curioRank(count) > curioRank(count - 1)) {
+        this.hud.toast(c.name, c.icon, count === 1 ? 'New curio' : 'Curio · ' + curioRank(count) + ' stars')
+        this.audio.cue('quest')
+      } else this.hud.curioGain(index, count)
+    }
     if (plant) {
       this.plantSeconds = 0
       this.plantDue = rand(16, 26)
@@ -466,15 +585,12 @@ export class Adventure {
       if (precise) {
         this.markLife = 0
         this.aimAfter = 5
-        if (this.s.stats.precise === 1 && this.pref.showHints)
-          this.hud.toast('Соберите три искры', 'xp', 'Больше добычи за точность')
+        if (this.s.stats.precise === 1 && this.pref.showHints) this.hud.teach('Three sparks give bonus loot')
       }
-      if (this.hintCollect && !this.book.hasPage && this.pref.showHints && this.s.stats.hits === 1) {
-        this.hintCollect = false
-        this.hud.toast(
-          matchMedia('(pointer:coarse)').matches ? 'Коснитесь добычи' : 'Наведите курсор на добычу',
-          'bag',
-          'Автосбор через пару секунд',
+      if (this.s.stats.hits === 1 && this.pref.showHints && !this.book.hasPage) {
+        this.hud.teach(
+          matchMedia('(pointer:coarse)').matches ? 'Tap to collect sooner' : 'Hover to collect sooner',
+          1900,
         )
       }
       if (this.markLife <= 0 && --this.aimAfter <= 0 && !result.broken) {
@@ -484,7 +600,7 @@ export class Adventure {
         this.aimAfter = Math.floor(rand(4, 8))
         if (this.pref.showHints && this.hintGold) {
           this.hintGold = false
-          this.hud.toast('Ударьте по золотой искре', 'coin', 'Двойной урон и монета')
+          this.hud.teach('Hit the gold spark', 2250)
         }
       }
       if (result.broken) {
@@ -492,8 +608,21 @@ export class Adventure {
         this.aimAfter = Math.min(this.aimAfter, 3)
       }
     }
-    w.progress(this.node.hp / this.node.max)
+    w.progress(this.node.hp / this.node.max, gilded(this.node.cleared))
     this.refresh(false)
+    if (this.gatheringOrder && this.localOrderDone()) this.stop()
+  }
+  /** A gather action works on one region only. Count airborne stacks so the
+   * last hit can land before the harvest button settles back to idle. */
+  private localOrderDone() {
+    const job = this.goal,
+      z = this.s.zone,
+      p = job.project
+    if (p && job.zone === z && p.done < p.target) return false
+    const bag = { ...this.s.bag }
+    for (const drop of this.world.loot.pending) bag[drop.id] += drop.count
+    const needs = planCraft(job.cost, bag).needs
+    return !raw[z].slice(0, 3).some((id) => needs[id])
   }
   private accept(drop: Drop, screen: ScreenPoint, rare: boolean) {
     this.sim.collect(drop)
@@ -506,23 +635,16 @@ export class Adventure {
     if (level > this.lastLevel) {
       const gained = level - this.lastLevel
       this.lastLevel = level
-      this.hud.toast(
-        '+' + gained + ' ' + word(gained, 'очко', 'очка', 'очков') + ' навыков',
-        'xp',
-        'Уровень ' + level,
-      )
+      this.hud.toast('Level ' + level + '  ·  +' + gained + ' ' + word(gained, 'skill point'), 'xp')
       this.audio.cue('rare')
     }
     this.hud.update(this.book.pinned)
     const order = this.goal
-    const ready = !!order && (canPay(order.cost, this.s.bag) || canMake(this.sim, order.cost))
+    const ready =
+      readyProject(this.sim, order) && (canPay(order.cost, this.s.bag) || canMake(this.sim, order.cost))
     if (ready && !this.cachedReady && !this.book.hasPage) {
-      if (this.s.step === 0 && this.pref.showHints) this.hud.toast('Отдайте поленья Мире', 'orders', 'Заказ готов')
+      this.hud.ready()
       this.audio.cue('open')
-    }
-    if (this.hintTool && this.pref.showHints && this.s.step === 1 && !this.book.hasPage && this.s.bag.wood >= 12) {
-      this.hintTool = false
-      this.hud.toast('Улучшите топор', 'axe', 'Теперь хватит древесины')
     }
     this.cachedReady = ready
     if (show && this.book.isBook) {
@@ -545,9 +667,9 @@ export class Adventure {
     if (this.book.page === 'config' || this.book.page === 'restore' || this.book.page === 'confirm')
       this.book.render()
     this.hud.toast(
-      'Скачайте прогресс в настройках',
+      'Download a save in Settings',
       'orders',
-      this.saves.conflict ? 'Сохранение изменилось в другой вкладке' : 'Автосохранение недоступно',
+      this.saves.conflict ? 'Save changed in another tab' : 'Autosave unavailable',
     )
   }
   private persist() {
@@ -564,6 +686,18 @@ export class Adventure {
     const delta = Math.min(0.09, Math.max(0, (now - this.last) * 0.001))
     this.last = now
     if (!this.pauseFrame && !document.hidden) {
+      if (this.port.active) {
+        this.port.render(delta)
+        requestAnimationFrame(this.frame)
+        return
+      }
+      if (this.activity.active) {
+        this.s.stats.seconds += delta
+        this.activity.frame(delta)
+        this.world.render(delta)
+        requestAnimationFrame(this.frame)
+        return
+      }
       this.elapsed += delta
       if (this.viewLeft > 0 && (this.viewLeft -= delta) <= 0) this.finishView?.()
       if (this.playing) {
@@ -601,6 +735,7 @@ export class Adventure {
       }
       this.world.render(delta)
       this.photo.afterDraw()
+      this.friendOffer(delta)
       this.hud.sync(this.plantSeconds / this.plantLife, this.mark, this.hold)
       if (this.bookDirty && this.elapsed > this.changedAt) {
         this.syncBook()
@@ -613,7 +748,7 @@ export class Adventure {
         for (let i = 0; i < a.length; i++) {
           if (!this.doneFlags[i] && a[i].v >= a[i].n) {
             this.doneFlags[i] = true
-            if (!this.busy && this.book.page !== 'end') this.hud.toast(a[i].title, a[i].art, 'Достижение')
+            if (!this.busy && this.book.page !== 'end') this.hud.toast(a[i].title, a[i].art, 'Milestone')
           }
         }
       }
@@ -622,7 +757,10 @@ export class Adventure {
   }
   private open(page: Page) {
     this.stop()
+    this.invite = 0
     this.world.leave()
+    // Opening stock or a bill banks visible loot before the first render.
+    if (tabs.includes(page as Tab)) this.world.loot.flush()
     if (page === 'config') this.persist()
     this.audio.cue('open')
     this.book.show(page)
@@ -633,10 +771,11 @@ export class Adventure {
     this.world.canvas.focus({ preventScroll: true })
     this.persist()
   }
-  private travel(z: Zone) {
+  private travel(z: Zone, arrived?: () => void) {
     if (!this.sim.unlocked(z)) return
     if (this.s.zone === z) {
       this.close()
+      arrived?.()
       return
     }
     this.busy = true
@@ -653,6 +792,7 @@ export class Adventure {
       this.busy = false
       this.world.canvas.focus({ preventScroll: true })
       this.persist()
+      arrived?.()
     }, z)
   }
   private showLandmark(zone: Zone, after: 'map' | 'milestone' | 'end') {
@@ -690,6 +830,59 @@ export class Adventure {
       zone === this.s.zone ? undefined : zone,
     )
   }
+  private setDistrict(z: Zone) {
+    if (!this.sim.focus(z)) return
+    const b = this.book
+    b.order = b.pinned = -1
+    this.cachedReady = false
+    this.refresh(false)
+    this.persist()
+    if (b.page === 'orders') {
+      this.audio.cue('tap')
+      b.render(true)
+    } else this.open('orders')
+  }
+  private visitPort(z?: Zone, finished = '') {
+    if (this.s.step !== orders.length || this.port.active || this.busy) return
+    this.stop()
+    this.world.leave()
+    this.world.loot.flush()
+    this.persist()
+    this.busy = true
+    this.hud.transition(() => {
+      this.book.show()
+      this.port.show(z, finished)
+      this.busy = false
+    })
+  }
+  private ship() {
+    if (this.book.page !== 'orders' || this.book.order >= 0) return
+    const job = project(this.s),
+      p = job.project,
+      z = job.zone
+    const dock = this.s.harbor.docks[z]
+    const before = homeBonus(dock.loads)
+    if (!this.sim.ship()) return
+    this.book.pinned = -1
+    this.cachedReady = false
+    this.refresh(false)
+    this.persist()
+    const delta = homeBonus(dock.loads) - before
+    const gain = delta ? ' · +' + delta + '% yield' : ''
+    if (!p.voyage && p.load + 1 === p.total) {
+      const completed = totalBuilt(this.s) === 50
+      this.visitPort(z, completed ? 'Amberport complete · 50 / 50' : job.title + gain)
+      return
+    }
+    this.audio.cue('quest')
+    this.world.flash = this.pref.motion ? 0.162 : 0
+    this.hud.toast(
+      (p.voyage ? '+' + number(job.coins) + ' coins' : 'Shipment delivered') + gain,
+      p.voyage ? 'voyage' : homeIcon[z],
+      job.title,
+    )
+    this.book.render(true)
+  }
   private deliver() {
     const b = this.book,
       g = this.sim,
@@ -701,15 +894,22 @@ export class Adventure {
     this.audio.cue('quest')
     this.world.flash = this.pref.motion ? 0.162 : 0
     if (story || b.order === b.pinned) b.pinned = -1
-    this.hud.toast('+' + number(job.coins) + ' монет  ·  +' + number(job.xp) + ' опыта', 'coin', 'Заказ выполнен')
     this.refresh()
     this.persist()
+    const learned = story && recipes.find((r) => r.step === g.s.step)
+    const reward = '+' + number(job.coins) + ' coins  ·  +' + number(job.xp) + ' XP'
+    if (!job.landmark)
+      this.hud.toast(
+        learned ? 'Recipe unlocked · ' + items[learned.id].name : reward,
+        learned ? learned.id : 'coin',
+        learned ? reward : '',
+      )
     if (!story) {
       const earned = decorations(this.s.deliveries)
       if (earned > decorations(this.s.deliveries - 1)) {
         const zone = zones[earned - 1]
         this.showDecorations()
-        this.hud.toast(locales[zone].name, 'lantern', 'Праздничные огни')
+        this.hud.toast(locales[zone].name, 'lantern', 'Festival lights')
         if (this.pref.garlands && zone === this.s.zone && this.pref.motion) this.world.weather.golden(0, 3.8, 2.4)
       }
       b.render(true)
@@ -721,8 +921,6 @@ export class Adventure {
       b.finishedZone = job.zone
       this.showLandmark(job.zone, unlock ? 'milestone' : 'end')
     } else {
-      const learned = recipes.find((r) => r.step === g.s.step)
-      if (learned) this.hud.toast(items[learned.id].name, learned.id, 'Новый рецепт')
       this.book.order = -1
       this.book.render(true)
       this.hud.update(-1)
@@ -731,11 +929,7 @@ export class Adventure {
   private finishCraft(total: number, icon: Item, ingredients: ReturnType<Hud['ingredients']>) {
     this.audio.cue('craft')
     const order = this.book.page === 'orders'
-    this.hud.toast(
-      order ? 'Всё для заказа готово' : items[icon].name + '  +' + number(total),
-      icon,
-      order ? 'Изготовлено · ' + number(total) : 'Мастерская',
-    )
+    this.hud.toast(order ? 'Order crafted' : items[icon].name + '  +' + number(total), icon)
     this.refresh()
     this.book.render()
     this.hud.assemble(order ? '.require.met .art' : '.result .art', ingredients)
@@ -774,7 +968,7 @@ export class Adventure {
       this.book.importedStep = data.state.step
       this.open('restore')
     } catch {
-      this.hud.toast('Выберите файл этой игры в формате JSON', 'orders', 'Не удалось загрузить')
+      this.hud.toast('Choose an Ambervale JSON save', 'orders', 'Couldn’t load file')
     }
   }
   private replace(data: Saved) {
@@ -791,7 +985,7 @@ export class Adventure {
       // Storage became unavailable while the sheet was open. Show the new
       // session-only terms before allowing a destructive replacement.
       this.book.render(true)
-      this.hud.toast('Прогресс пока не изменён', 'orders', 'Автосохранение недоступно')
+      this.hud.toast('Your current game is safe', 'orders', 'Autosave unavailable')
       return
     }
     // Keep the canvas, media and controls. The simulation owns a single mutable state
@@ -803,6 +997,7 @@ export class Adventure {
     this.hud.transition(() => {
       this.book.show()
       this.hud.resetMessages()
+      delete this.sim.s.launchStep
       Object.assign(this.sim.s, restored.s)
       Object.assign(this.pref, preferences)
       this.book = new Book(this.sim, this.hud, this.pref, this.saves)
@@ -820,12 +1015,8 @@ export class Adventure {
       this.cachedReady = this.bookDirty = this.busy = false
       this.world.canvas.focus({ preventScroll: true })
       if (!saved)
-        this.hud.toast(
-          'Скачайте прогресс перед выходом',
-          'orders',
-          data ? 'Загружено в эту вкладку' : 'Игра в этой вкладке',
-        )
-      else if (data) this.hud.toast('Прогресс загружен', 'orders')
+        this.hud.toast('Save a copy before leaving', 'orders', data ? 'Loaded in this tab' : 'Playing in this tab')
+      else if (data) this.hud.toast('Game loaded', 'orders')
     })
   }
   private tab(tab: Tab) {
@@ -839,7 +1030,7 @@ export class Adventure {
       b.selected = raw[this.s.zone][0]
       b.filter = 0
     }
-    if (tab === 'orders') b.order = this.s.step === orders.length && b.pinned < 0 ? 0 : b.pinned
+    if (tab === 'orders') b.order = b.pinned
     if (tab === 'craft') {
       const id = this.goal && planCraft(this.goal.cost, this.s.bag).batches[0]?.id
       b.recipe = id ?? recipes.find((r) => r.step <= this.s.step && craftLimit(r, this.s.bag) > 0)?.id ?? b.recipe
@@ -861,6 +1052,23 @@ export class Adventure {
     }
     if (op === 'close') {
       this.close()
+      return
+    }
+    if (op === 'companion' && same('award') && zones.includes(z)) b.ally = z
+    if (op === 'play-friend') {
+      this.playFriend()
+      return
+    }
+    if (op === 'focus') {
+      this.setDistrict(z)
+      return
+    }
+    if (op === 'harbor') {
+      this.visitPort()
+      return
+    }
+    if (op === 'ship') {
+      this.ship()
       return
     }
     if (op === 'offline') {
@@ -886,8 +1094,14 @@ export class Adventure {
       this.open(b.returnTo)
       return
     }
-    if (op === 'stop') {
-      this.stop()
+    if (op === 'auto' || op === 'stop') {
+      if (op === 'stop' || this.auto) this.stop()
+      else if (this.playing) {
+        this.hit(false, this.world.target, true)
+        this.heldStart()
+        this.auto = true
+        this.hud.setAuto(true)
+      }
       this.world.canvas.focus({ preventScroll: true })
       return
     }
@@ -916,6 +1130,18 @@ export class Adventure {
       }
       b.cursorZone = z
     }
+    if (op === 'gather' && b.page === 'orders' && g.s.step > 0) {
+      b.pinned = b.order
+      this.markDirty()
+      this.travel(z, () => {
+        if (!this.playing || this.localOrderDone()) return
+        this.heldStart()
+        this.gatheringOrder = this.auto = true
+        this.hud.setAuto(true)
+        this.hit(false, this.world.target, true)
+      })
+      return
+    }
     if (op === 'go') {
       this.travel(z)
       return
@@ -925,7 +1151,7 @@ export class Adventure {
       return
     }
     if (op === 'task' || op === 'story') {
-      b.order = op === 'story' ? -1 : this.s.step === orders.length && b.pinned === -1 ? 0 : b.pinned
+      b.order = op === 'story' ? -1 : b.pinned
       if (same('orders')) {
         b.render(true)
         return
@@ -948,15 +1174,23 @@ export class Adventure {
       } else this.travel(it.zone)
       return
     }
+    if (op === 'cabinet') {
+      const index = zones.indexOf(this.s.zone) * 5
+      const found = this.s.curios.slice(index, index + 5).findIndex((n) => n > 0)
+      b.curio = index + Math.max(0, found)
+      this.open('cabinet')
+      return
+    }
+    if (op === 'curio') b.curio = Number(key)
     if (op === 'tool') b.tool = z
-    if (op === 'upgrade') {
-      if (!g.improve(z)) return
+    if (op === 'upgrade' || op === 'gild') {
+      const gild = op === 'gild'
+      if (!(gild ? g.gild(z) : g.improve(z))) return
       const inputs = this.hud.ingredients()
       this.audio.cue('craft')
       this.hud.toast(
-        locales[z].tool + ' · ранг ' + this.s.tools[z],
-        toolArt(z, this.s.tools[z]),
-        'Инструмент улучшен',
+        locales[z].tool + (gild ? ' · Gilding ' + this.s.gilding[z] : ' · Rank ' + this.s.tools[z]),
+        toolArt(z, this.s.tools[z], this.s.gilding[z]),
       )
       this.refresh()
       b.render()
@@ -968,7 +1202,7 @@ export class Adventure {
       const perk = perks.find((v) => v.id === key)
       if (!perk || !g.learn(key)) return
       this.audio.cue('rare')
-      this.hud.toast(perk.name + ' · ' + this.s.perks[key], perk.icon, 'Навык улучшен')
+      this.hud.toast(perk.name + ' · ' + this.s.perks[key], perk.icon, 'Skill upgraded')
       this.refresh()
       b.render()
       this.hud.assemble('.perk:has([data-do="skill:' + key + '"]) .art', [])
@@ -1011,11 +1245,15 @@ export class Adventure {
     }
     if (op === 'order') {
       b.order = key === 'main' ? -1 : Number(key)
+      if (!same('orders')) {
+        this.open('orders')
+        return
+      }
     }
     if (op === 'pin' || op === 'unpin') {
       b.pinned = op === 'pin' ? b.order : -1
       this.markDirty()
-      this.hud.toast(b.pinned < 0 ? 'Путь к маяку' : b.job.title, 'orders', 'Текущая цель')
+      this.hud.toast(this.goal.title, 'orders', 'Now tracking')
       this.hud.update(b.pinned)
     }
     if (op === 'deliver') {
@@ -1050,7 +1288,7 @@ export class Adventure {
     if (op === 'screen') {
       void (
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-      ).catch(() => this.hud.toast('Полный экран недоступен', 'map'))
+      ).catch(() => this.hud.toast('Fullscreen unavailable', 'map'))
     }
     if (op === 'export') this.saves.download(this.sim, p, this.world.loot.pending)
     if (op === 'import') document.getElementById('import')!.click()
@@ -1064,7 +1302,7 @@ export class Adventure {
     }
     this.audio.cue('tap')
     b.render()
-    if (op === 'select' && this.hud.panel.querySelector('.item-info')) {
+    if ((op === 'select' || op === 'curio') && this.hud.panel.querySelector('.item-info')) {
       this.hud.panel
         .querySelector('.item-info')
         ?.scrollIntoView({ block: 'nearest', behavior: p.motion ? 'smooth' : 'instant' })

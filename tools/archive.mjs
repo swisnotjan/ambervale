@@ -34,7 +34,7 @@ assert.ok(fs.statSync('Ambervale.html').size > 1e7)
 bundle('Ambervale-web.zip', 'dist', site)
 const sources = [
   'Ambervale.html',
-  'Играть.cmd',
+  'Play.cmd',
   'README.md',
   'index.html',
   'package.json',

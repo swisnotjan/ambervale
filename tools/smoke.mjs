@@ -65,13 +65,14 @@ for (const touch of modes) {
       debug: !!window.game,
       assets: Object.keys(window.amberAssets).length,
       local: Object.values(window.amberAssets).every((k) => k.startsWith('blob:')),
-      russian:
-        document.fonts.check('700 18px Lora', 'Янтарная роща') &&
-        document.fonts.check('600 16px Nunito', 'Первые поленья'),
+      english:
+        document.documentElement.lang === 'en' &&
+        document.fonts.check('700 18px Lora', 'Amber Grove') &&
+        document.fonts.check('600 16px Nunito', 'First logs'),
       fonts: document.fonts.size,
     }))
     assert.equal(result.debug, false)
-    assert.ok(result.assets >= 110 && result.local && result.russian && result.fonts >= 4)
+    assert.ok(result.assets >= 175 && result.local && result.english && result.fonts >= 2)
     assert.equal(await number('#num-wood'), 0)
     await shot('new')
     const { width: w, height: h } = page.viewportSize()
@@ -108,15 +109,15 @@ for (const touch of modes) {
       await click('close')
       await hit()
       await waitWood(10)
-      await click('stop')
-      await page.waitForSelector('#sticky', { state: 'hidden' })
+      await click('auto')
+      assert.equal(await page.locator('#sticky').getAttribute('aria-pressed'), 'false')
       await click('task')
       await click('deliver')
       await click('close')
       await click('bag')
       await click('filter:3')
       await click('select:amber')
-      assert.match(await txt('.item-info h3'), /Янтарь/i)
+      assert.match(await txt('.item-info h3'), /Amber/i)
       await imageCheck()
       await shot('item')
       await click('close')
@@ -189,7 +190,7 @@ for (const touch of modes) {
         mimeType: 'application/json',
         buffer: Buffer.from('{"wrongGame":true}'),
       })
-      await page.getByText('Не удалось загрузить').first().waitFor()
+      await page.getByText('Couldn’t load file').first().waitFor()
       assert.equal((await read()).state.step, 0)
       await page.locator('#import').setInputFiles(path)
       await click('accept')

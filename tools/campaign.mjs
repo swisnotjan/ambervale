@@ -193,9 +193,18 @@ try {
     if (v.points > 0) {
       await page.keyboard.press('KeyK')
       for (let p = 0; p < v.points; p++) {
-        const key = ['tempo', 'yield', 'find', 'finish', 'luck', 'bloom', 'magnet'].find(
-          (id, i) => v.perks[id] < [5, 6, 6, 6, 5, 4, 4][i],
-        )
+        const key = [
+          'tempo',
+          'yield',
+          'find',
+          'finish',
+          'luck',
+          'bloom',
+          'magnet',
+          'twins',
+          'seeker',
+          'wild',
+        ].find((id, i) => v.perks[id] < [5, 6, 6, 6, 5, 4, 4, 10, 10, 10][i])
         if (!key) break
         await click('skill:' + key)
         v.perks[key]++
@@ -248,7 +257,7 @@ try {
   const restored = await see()
   if (restored.stats.hits !== end.stats.hits) throw Error('Saved hit mismatch')
   await page.keyboard.press('KeyJ')
-  await page.waitForSelector('.requests')
+  await page.waitForSelector('.districts')
   await shot('postgame')
   log(
     'COMPLETE',

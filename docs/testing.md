@@ -1,109 +1,68 @@
-# Проверка игры
+# Testing Ambervale
 
-Проверки выполнялись на Windows с Node.js 24.14 и Playwright. Использовались Chromium 145, Firefox 146 и WebKit 26. На этой машине графика работала через Direct3D 11 на NVIDIA GeForce RTX 4070 SUPER. Отдельно проверялся программный рендерер SwiftShader. Телефонные экраны и касания эмулировались. На физических телефонах и в нативном Safari замеров нет.
+The suite separates the rules, browser controls and distribution. The release page has no debug object. Browser tests use clean, temporary profiles and never load a personal browser session. Playwright's touch mode emulates input and viewport density. It cannot establish performance on physical phones.
 
-## Прохождение
+## Reproduce the checks
 
-У всех длинных сценариев начальный инвентарь пустой. В них нет выдачи ресурсов, очков или пропуска заказов. Время — длительность автоматического запуска. Игрок сам выбирает темп и может провести в игре больше времени, чем сценарий. Для оценки разных стилей игры есть отдельное [исследование баланса](balance.md).
-
-| Проверка при разработке | Результат |
-| --- | --- |
-| Клавиатура, обычное время, тестовая сборка | 30 заказов за 52 мин 41 с, 10 237 ударов, 143 временных растения, без ошибок страницы |
-| Касания, 375 × 667 при двукратной плотности, автономный HTML | За 48 мин 2 с пройдены все 30 заказов, 9165 ударов, 1422 искры, 109 временных растений, 4549 партий ремесла |
-| Мышь, автономный HTML без сети, обычное время | 30 заказов за 46 мин 8 с, 9083 удара, 1464 искры, 117 временных растений, 4549 партий ремесла. Прогресс сверялся и после перезагрузки в финале |
-| Повторная кампания с ускоренным временем кадра | 30 заказов, 9341 удар, 1189 искр, 123 растения, достигнут 30-й уровень |
-| Продолжение после финала с ускоренным временем кадра | 37-й уровень, все 36 очков распределены, 5 инструментов высшего ранга, 35 предметов, 25 просьб жителей, все 5 встреч и 11 достижений |
-
-Прохождения выполнялись на нескольких последовательных сборках по мере разработки. Автономное прохождение [по интерфейсу](../tools/touch-campaign.mjs) использует только касания или мышь. Сценарий считывает цель, видимые значки и сохранение, нажимает кнопки меню и карту. После заказов № 4, 15, 22 и 30 перезагружает страницу и сверяет состояние рюкзака. В обоих случаях сеть отключена. Маршрут включает непрерывную добычу, точные удары, растения, покупку инструментов, выбор навыков, подготовку партий для заказа, пять обзоров восстановленных объектов и экран финала.
-
-В [прохождении с клавиатурой](../tools/campaign.mjs) доступно чтение состояния игрового модуля и таймеров. Действия выполняются через элементы интерфейса. В режиме `--fast` шаг анимации составляет 90 мс на кадр. Тем же способом [проверяется игра после финала](../tools/postgame.mjs). Время ускоренных сценариев не относится к обычной продолжительности кампании.
-
-## Что покрывают тесты
-
-| Команда | Проверки |
-| --- | --- |
-| `npm test` | 18 тестов логики и геометрии. Цены, 20 моделей в двух режимах, повреждения, сохранения, рецепты, пределы уровней, редкости, встречи, праздничные огни, все три прототипа экономики |
-| `npm run smoke` | Старт без сети, шрифты и ресурсы, звук и отключение звука, управление, заказ, инструмент, ремесло, импорт и экспорт, сброс, резервная запись и поворот экрана |
-| `npm run qa:compat` | Запуск через оба `index.html`, сайт в подкаталоге, недоступное хранилище, ручной перенос JSON, отключённый Worker, диагностика WebGL 2, две вкладки с разными версиями прогресса и проверка клавиатуры |
-| `npm run qa:keyboard` | Клавиши вкладок, Tab и Shift+Tab в диалогах, подписи кнопок, прокрутка до конца, карта без загруженного рисунка, возврат к источнику и системная настройка уменьшенного движения в окнах шириной 375, 390 и 1024 пикселя |
-| `npm run qa:offline` | Реальная установка автономной версии сайта с обрывом, повторной попыткой и выключением локального сервера |
-| `npm run qa:photo` | Колёсико, перетаскивание, увеличение двумя пальцами в Chromium, клавиши, уход интерфейса при простое, проверка размеров и содержимого загруженных PNG, возврат к игре |
-| `npm run qa:browser` | Полёт и падение добычи, сбор курсором и притяжением, исчезновение растения, третья искра, закрепление просьбы, встречи, все аудиофайлы, осмотр объектов, смена качества и восстановление после потери WebGL-контекста |
-| `npm run qa:layout` | 33 размера окна от 320 × 568 до 2560 × 1080 с альбомной и портретной ориентацией, заполненные запасы и финальные заказы |
-| `npm run qa:workshop` | Управление ремеслом на узком экране, количество партий, переходы между рюкзаком и заказом, все ранги топора |
-| `npm run qa:festival` | Пятая просьба жителя, праздничные огни в роще и на карте, настройки, восстановление повреждений источника и предварительная загрузка следующей модели |
-| `npm run qa:timing -- duration=5100 menus=1` | Длительность кадров при добыче и первом открытии разделов. Поле `menus` содержит наибольший интервал между кадрами в первые 700 мс после каждой клавиши |
-
-Точечные тесты на пограничных состояниях используют тестовые данные. В опубликованном HTML и в `dist/` отладочного объекта `window.game` нет. Кадры в [галерее](images/) получены из готовой игры. Для поздних глав [сценарий съёмки](../tools/gallery.mjs) загружает состояния из расчётного прохождения.
-
-## Запись игрового процесса
-
-Короткий ролик `Ambervale-preview.mp4` поставляется отдельно. В первом отрывке игра начинается с пустым рюкзаком. Во втором [сценарий записи](../tools/capture.mjs) открывает сохранение после 22 заказов и показывает четыре следующие локации с улучшенными инструментами. Оба фрагмента записаны в обычном темпе, с реальными эффектами и окружением из игры. Для плавного перехода между главами в монтаже звучит одна из пяти готовых тем, «Солнце в листве».
-
-Команда `npm run capture` переснимает ролик в Chromium и перезаписывает MP4. Для неё дополнительно нужен FFmpeg с libx264 в PATH. Она захватывает только вкладку игры и выход её аудиомикшера. Микрофон и рабочий стол не используются. Ключ `--trial` после `--` записывает только вступление в `private/recording/sample/`. У игры и обычной сборки зависимости от FFmpeg нет.
-
-## Воспроизведение
-
-Для установки зависимостей и браузеров требуется доступ к их дистрибутивам. Игре он не требуется. Запускать команды нужно в корне проекта.
+Use Node.js 24 and a current browser with WebGL 2.
 
 ```sh
 npm ci
 npx playwright install chromium firefox webkit
-npm run format:check
 npm run qa:release
+npm run qa:access
+npm run qa:routes
+npm run format:check
 ```
 
-`qa:release` проверяет типы, запускает тесты правил, собирает переносимый HTML и сайт, выполняет проверки в Chromium, затем создаёт отдельную тестовую сборку в `private/` и проверяет её. Для длинных прохождений после сборки доступны отдельные команды.
+The scripts write local diagnostics to `qa/` and `private/`. Those directories are excluded from Git, the web build and both release archives. The WebGL renderer needs a real or software implementation even when running headlessly.
+
+| Command | What it covers |
+| --- | --- |
+| `npm test` | Save normalization, all recipes, thresholds, unknown inputs, v1 offer keys and prices, all 50 harbor stages, voyage progression, game rounds and prop geometry |
+| `npm run build` | TypeScript, Vite, the standalone document, a self-contained static folder and a versioned offline cache |
+| `npm run smoke` | Launch, sound, auto pickup, upgrades, crafting, import, reset, reload and touch rotation with the network disabled |
+| `npm run qa:compat` | Static subdirectory, worker and storage fallbacks, graphics errors, two tabs competing for one save and keyboard navigation |
+| `npm run qa:photo` | Zoom, pan, two exported PNGs, idle controls, shortcuts and return to harvest on desktop and touch |
+| `npm run qa:offline` | An interrupted install, retry, a server shutdown, a cold offline launch, saved progress, music and audio byte ranges |
+| `npm run qa:check` | Builds a separate test edition and checks collection physics, sparks, timed plants, all regions, audio and rendering changes, workshop controls, festival unlocks and 33 viewport sizes |
+| `npm run qa:port` | Plays through the release UI using earned checkpoints. Checks pinning, the first build, a partial load, gilding, the final building, voyages, repainting, photos, camera and persistence |
+| `npm run qa:outings` | Plays all five games by reading their visible cues. Checks cancellation, the best score, star awards and reloading by touch and by keyboard or mouse |
+| `npm run qa:interface` | Repeats the [fourteen-step design review](interface.md) from a new game to a return visit. Uses real clicks on the first two orders |
+| `npm run qa:access` | Runs axe-core on 22 states in each viewport, including the late ledger, harbor controls, photography and a friend’s game. Automated checks cannot judge the whole experience |
+| `npm run qa:routes` | Starts an order in another region, interrupts, reloads, completes the region and checks that a multi-region order stops before traveling or spending |
+| `npm run qa:completion` | Earns the complete collection using the game rules. Checks 22 milestones, additional voyages, unlocked colors and reloading in the shipping UI |
+
+`npm run qa:migrate -- /path/to/Ambervale-web.zip` accepts the [original web archive](https://github.com/swisnotjan/ambervale/releases/download/v1.0.0/Ambervale-web.zip). An optional second argument is a 1.0 save. The script starts a private loopback origin, installs the original game there, interrupts an update and tests the old version offline. It then completes the install, leaves the old scope and starts the updated game without a network connection. The test compares everything already earned, checks English order text and confirms a new hit survives reloading.
+
+## Full playthroughs
+
+The long runs are separate from routine release checks. To run them after the shorter suite, use the commands below.
 
 ```sh
 npm run qa:mouse
 npm run qa:touch
-npm run qa:campaign
 npm run qa:campaign -- --fast
 npm run qa:postgame -- qa/fast/session.json
+npm run qa:voyages -- qa/postgame/session.json
 ```
 
-Тесты пишут служебные снимки и журналы в `qa/`. Переменная `QA_OUT` позволяет сохранить результаты долгого прохождения в другом месте. Мышь и касания поддерживают `--resume` из последней контрольной точки. Сценарии Playwright создают отдельные профили и не пользуются вашими игровыми записями.
+The first two play the shipping HTML using only public controls, with no free items or clock changes. The longer keyboard scripts read the separate QA edition. For acceleration, the frame clock advances 90 ms for every rendered frame. The tests still press keys, choose each upgrade, wait for materials, craft orders and make deliveries. They do not set balances or publish the QA build.
 
-Проверки готового файла в других движках можно запустить так из PowerShell.
+The postgame check starts at the real campaign export. It meets five animals, completes 25 requests, buys the remaining rank-eight tools, spends skill points and confirms that the original eleven milestones remain available. The harbor script rotates the districts, saves after each shipment and reopens the game at checkpoints. It aims for 125 construction shipments followed by 25 voyages. To resume, pass its own `session.json` as the next input.
 
-```powershell
-$env:ENGINE = 'firefox'
-npm run smoke
-npm run qa:photo
-$env:ENGINE = 'webkit'
-npm run smoke
-npm run qa:photo
-Remove-Item Env:ENGINE
-```
+## Browser run notes
 
-В тестовой сборке WebKit для Windows без Web Audio воспроизведение проверяется на стандартных аудиоэлементах с локальными файлами из `public/audio`. Запросы к веб-адресам заблокированы. В Chromium и Firefox проверялись встроенные MP3, ход музыкальной дорожки и ненулевой сигнал на выходе микшера. В автономном HTML тест также проверяет, что браузер не запрашивает внешние HTTP-ресурсы.
+- The accelerated keyboard campaign reached the beacon and restored its save after 17,650 hits, 2,160 aimed sparks, 234 plants and 11,887 crafted batches. The game clock recorded 5,251 seconds. This is accelerated game time.
+- The updated trade board took that same save from 17,650 to 19,859 hits for its first 25 deliveries. All five tools reached rank eight at 20,248 hits. The player reached level 42 with the eleven launch milestones.
+- The 1.0 offline upgrade check covered both a new player and a finished profile with 15,176 hits. It retained every previously owned material and the tool and skill levels.
+- The viewport matrix covers widths from 320 to 2,560 and heights from 320 to 1,080. It includes a late-game inventory, ports, trade offers, the collection, skill mastery and gilded tools.
+- Automated accessibility scans of 22 desktop and 22 mobile views reported no remaining violations for the rules tested. Manual keyboard checks cover the field, dialogs, zoom, focus and reduced motion.
+- Two simulated routes with companion games reached all 22 milestones at 200,188 hits with 25 voyages and 232,234 hits with 75 voyages. In both cases the release interface displayed all 22 awards and launched another voyage. It retained every unlock after reloading.
 
-Два запуска Firefox в фоновом режиме сообщили об отключённом WebGL до создания сцены. Игра вывела подсказку и кнопку повторного запуска. Оба сценария прошли при повторе. В отдельной серии из восьми запусков файла в новых профилях Firefox ошибка не повторилась. Если браузер не предоставляет WebGL 2, вывести объёмный мир в нём не получится.
+See [Balance](balance.md) for controlled experiments and estimated run lengths. [The 1.0 browser results](https://github.com/swisnotjan/ambervale/blob/v1.0.0/docs/testing.md) refer to the launch economy.
 
-## Автономная версия сайта
+## Captures
 
-`npm run build` вначале создаёт переносимый файл. Затем [этап упаковки сайта](../tools/host.mjs) добавляет в `dist/` манифест, значки и обработчик автономного запуска. Если нужен ZIP для публикации, после сборки выполните `npm run archive`. На хостинг передаётся содержимое `Ambervale-web.zip`. Файл `index.html` должен лежать в корне выбранной директории. Для `.js` нужен MIME-тип JavaScript.
-
-Устанавливайте сайт в собственной папке. Область действия обработчика ограничена её URL, как описано в [документации MDN](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register). Игра проверяет, свободна ли эта область, и включает автономную копию только по нажатию. Настройки установки и значки опираются на [рекомендации MDN для устанавливаемых веб-приложений](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable). Доступность пункта установки на главный экран зависит от браузера.
-
-Проверка временно запускает сервер на петлевом адресе машины и намеренно возвращает ошибку для одной музыкальной темы. Игра предлагает повторить попытку. После успешной загрузки всех 139 файлов сервер останавливается, браузер переводится в автономный режим и перезагружает страницу. Проверяются сохранение, новый удар, карта, музыка, манифест и [запросы отдельных фрагментов аудио](https://web.dev/articles/sw-range-requests). Ответ на заведомо неверный диапазон проверяется в отдельной вкладке.
-
-Для обновления опубликуйте полный новый комплект файлов с прежними относительными путями. Версия кеша зависит от содержимого сборки. Обновление следует [жизненному циклу Service Worker](https://web.dev/articles/service-worker-lifecycle) и ждёт завершения работы предыдущей версии. Для перехода на обновлённую игру закройте старые вкладки с ней и откройте сайт заново при наличии сети. Ручная копия JSON полезна перед очисткой данных сайта.
-
-## Производительность
-
-Приведённые цифры относятся к конкретной машине и тестовым условиям. Для повторного замера после `npm run build:qa` выполните следующие команды.
-
-```sh
-node tools/frametime.mjs
-node tools/bench.mjs input=1 size=1440x880 n=180
-node tools/bench.mjs gpu=cpu input=1 size=1024x640 n=160
-```
-
-В проверке рощи с последовательной сменой четырёх дубов на дискретной видеокарте средняя частота составила 59,88 кадра в секунду. На протяжении контрольного отрезка с 39 ударами не было кадров длиннее 40 мс. Первая версия перестраивала дерево на основном потоке. Теперь отдельный Worker готовит геометрию следующего источника и передаёт типизированные массивы. Без Worker предусмотрен запасной путь.
-
-При рендеринге на процессоре ограничивается разрешение. Статические объекты сохраняются вместе с картой глубины. При активной добыче на SwiftShader в окне 1024 × 640 замер дал от 28,8 до 56,8 кадра в секунду в зависимости от места. При редких кадрах на слабой видеокарте автоматическая настройка также переходит на облегчённый режим.
-
-При первом открытии журнала в Chromium трассировка показала задержку при растеризации оформления на видеокарте. В окне 1440 × 880 интервал между кадрами достигал 333 мс. Теперь браузер один раз отрисовывает журнал за заставкой. При повторной проверке на том же размере окна в момент открытия не было интервалов длиннее 40 мс. В эмуляции 375 × 667 при двукратной плотности интервал достигал 100 мс. После смены локации первое построение геометрии и теней также требует времени. Во время перехода видны название и эмблема нового места.
+`npm run qa:gallery` writes full-frame screenshots of the shipping build to [images](images). Later states are snapshots earned by the same rules as a new game. `npm run capture` also needs FFmpeg on the path. It records only the game's Chromium tab and its mix bus, then edits the recordings together with the existing Ambervale soundtrack. `npm run qa:timing` measures animation frame intervals for individual regions.
 

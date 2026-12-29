@@ -54,7 +54,7 @@ const vertexShader = `
   #ifdef HARVEST
     attribute vec2 excavate;
     uniform vec3 mineral;
-    uniform float wear, mine, snow;
+    uniform float wear, mine, snow, gild;
   #endif
   void main() {
     float tag=paint.a*255.;
@@ -76,6 +76,18 @@ const vertexShader = `
           vColor=mix(vec3(.158,.068,.025),vec3(1.143,.79,.365),tone);
           if(tone>.58)vKind=195.;
         }
+      }
+      if(gild>.5){
+        float brightness=dot(vColor,vec3(.30,.52,.18));
+        float facet=dot(n,vec3(.2,.48,.12));
+        float band=fract(world.y*.29+world.x*.16+world.z*.125-t*.35*breeze);
+        float glint=smoothstep(.70,1.,band)*(1.-smoothstep(.97,1.,band));
+        float rim=smoothstep(.34,.69,brightness);
+        vec3 gold=mix(vec3(.40,.117,.037),vec3(1.,.769,.195),rim);
+        vec3 iridescence=mix(vec3(.29,.83,.78),vec3(1.,.98,.60),rim);
+        vColor=mix(vColor,gold,.42+rim*.27)*(.66+brightness*.58+facet*.24);
+        vColor+=iridescence*(.045+rim*.115+glint*glint*.55);
+        if(glint>.75 && brightness>.38 && tag<180.)vKind=197.;
       }
     #endif
     if(tag>.1 && tag<180.){
@@ -401,6 +413,7 @@ export class Lighting {
   ) {
     this.hero.defines.HARVEST = 1
     this.hero.uniforms.wear = val(0)
+    this.hero.uniforms.gild = val(0)
     this.hero.uniforms.mineral = val(new T.Vector3())
     if (software) for (const m of [this.hero, this.piece, this.fx]) m.fragmentShader = fastFragment
     this.screen.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.grade))

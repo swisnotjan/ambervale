@@ -67,6 +67,11 @@ export class Glimmers {
     this.pointCloud.renderOrder = 12
     scene.add(this.pointCloud)
   }
+  dispose() {
+    this.pointCloud.removeFromParent()
+    this.pointCloud.material.dispose()
+    this.g.dispose()
+  }
   begin(px: number) {
     this.scale = px
     this.cursor = 0

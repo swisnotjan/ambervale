@@ -1,92 +1,80 @@
-# Янтарная долина
+# Ambervale
 
-Буря погасила маяк над долиной. Мира чинит лесную тележку, Барт расчищает дорогу через грот, а на другом берегу реки смотрительница ждёт свет. Начните со старого дуба.
+[**Play in your browser**](https://swisnotjan.github.io/ambervale/) · [Download the single-file game](https://github.com/swisnotjan/ambervale/releases/latest/download/Ambervale.html) · [All releases](https://github.com/swisnotjan/ambervale/releases)
 
-**[Играть в браузере](https://swisnotjan.github.io/ambervale/)** · [Скачать игру для запуска без сети](https://github.com/swisnotjan/ambervale/releases/download/v1.0.0/Ambervale.html) · [Управление](#управление) · [Сохранения](#сохранения) · [Проверки](docs/testing.md)
+A storm took out the lighthouse. Help Mira fix her timber cart, open the mountain trail and carry light back to the coast. After the beacon shines again, build a home for the fleet at Amberport.
 
-![Янтарная роща, начало игры](docs/images/forest.webp)
+[![An oak in Amber Grove, with a red squirrel on the path](docs/images/forest.webp)](https://swisnotjan.github.io/ambervale/)
 
-## Как запустить
+## Your first minute
 
-В проводнике дважды щёлкните по **`Ambervale.html`**. На Windows есть и файл запуска [Играть.cmd](Играть.cmd). При открытии с диска `index.html` в корне проекта перенаправит на ту же игру. Подойдёт современный браузер с WebGL 2, например Chrome, Edge или Firefox. Устанавливать Node.js для игры не нужно. Звук включится после первого действия.
+1. Click, tap or hold the oak. Sweep over logs or let them fly into the bag.
+2. Watch Mira’s portrait. When the card turns green, open it and deliver the wood.
+3. Choose **Gather** on the next order to work until this region’s share is ready. The separate tool button keeps harvesting until you pause. You can still hit gold sparks and pick wild plants.
+4. Craft the whole order in one go, or open the anvil to make your own batches. Select your current location to see the valley map.
 
-В автономный файл встроены модели, музыка, эффекты, иллюстрации и шрифты. На компьютере с обычным Web Audio достаточно одного HTML. Для старых сборок WebKit без Web Audio оставьте рядом папку `public/audio` из проекта. Если изображение не появляется, проверьте, включено ли в браузере аппаратное ускорение.
+There are no deadlines, streaks, accounts or in-game purchases. The game pauses when its tab is hidden. It runs locally on your device.
 
-Для игры с телефона удобнее открыть [версию для хостинга](#версия-для-сайта). Сохранение можно перенести между устройствами.
+| Copper Grotto | Golden Fields |
+| --- | --- |
+| ![Mining by lantern light](docs/images/mine.webp) | ![Harvesting wheat](docs/images/meadow.webp) |
+| **Stillwater** | **Moonridge** |
+| ![Fishing below the waterfall](docs/images/river.webp) | ![An ice deposit at dusk](docs/images/snow.webp) |
 
-## Первые минуты
+## Beyond the first harvest
 
-1. Ударьте по дубу или удерживайте кнопку мыши, палец либо пробел. Проведите по поленьям, чтобы подобрать их сразу. Остальное вскоре прилетит в рюкзак само.
-2. Когда наберётся восемь поленьев, нажмите на портрет Миры и выполните заказ. Затем понадобятся доски. Нажмите на них в заказе, чтобы открыть рецепт.
-3. Вкладывайте древесину и монеты в топор. В разделе «Навыки» можно ускорить удары или чаще находить редкости. В настройках есть «Непрерывная добыча» для игры одним нажатием.
-4. После четвёртого заказа откроется Медный грот. В каждой локации подходящий инструмент выбирается сам.
+- Follow 30 story orders through five regions. Learn 25 recipes and improve five tools from rank 1 to 8. There are 66 points to spend across ten skills.
+- Meet a squirrel, a mouse, a hen, a duck and a hare. A gift signals an invitation to play. You can leave a round early and try again later.
+- Find 25 curios in gilded sources. Extra copies earn stars and increase local yields.
+- Fulfill requests for the residents. Every five deliveries light up another region. The fleet brings 30 new requests after the story.
+- Choose your next district at Amberport. Deliver 125 shipments to build and expand the lodge, foundry, bakery, docks and observatory. Choose roof colors, gild your tools and send ships beyond the bay. Voyages keep coming.
 
-**Золотая искра** удваивает силу удара и приносит монету. Каждое третье попадание даёт дополнительную россыпь материалов. Пропущенная искра не сбрасывает счёт. Особые растения появляются ненадолго, и для них достаточно одного удара. Редкости могут выпасть в любой момент. Каждый восьмой исчерпанный источник в локации гарантирует находку.
+[Bag](docs/images/bag.webp) · [Orders](docs/images/orders.webp) · [Craft](docs/images/craft.webp) · [Valley map](docs/images/map.webp) · [Curios](docs/images/curios.webp)
 
-## Управление
+<details>
+<summary>See a completed Amberport</summary>
 
-| Действие | Мышь или касание | Клавиатура |
-| --- | --- | --- |
-| Добывать | Нажать на источник, можно удерживать | Пробел |
-| Подобрать | Навести курсор или коснуться добычи | E подбирает всё |
-| Попасть по искре | Нажать на золотую отметку | Q |
-| Собрать временное растение | Нажать на сам объект | F |
-| Познакомиться со зверьком | Нажать на зверька | V |
-| Открыть рюкзак, инструменты, ремесло, навыки, заказы | Нижнее меню | B, T, C, K, J |
-| Открыть карту, сменить место | Карта или название локации | M, затем 1–5 |
-| Фоторежим | Настройки → Фоторежим | H |
-| Справка, возврат, настройки | Шестерёнка и кнопки в окне | F1, Esc |
+![All five districts around the beacon](docs/images/amberport.webp)
 
-Буквенные клавиши работают по физическому положению на латинской раскладке. Для непрерывной добычи включите её в настройках. Повторное нажатие по источнику или кнопка «Остановить» завершат серию.
+</details>
 
-**Фоторежим** оставляет на экране живую сцену. Масштаб меняют колёсико, кнопки «−» и «+» или жест двумя пальцами. Увеличенный кадр можно перетаскивать мышью, пальцем или стрелками. Панель скрывается через несколько секунд и возвращается при движении или касании. «Снимок» или P сохраняет PNG без интерфейса. Ноль сбрасывает масштаб, H или Esc возвращают в игру. В этом режиме добыча остановлена, а время на искру и растение сохраняется.
+## Controls
 
-## Как устроен путь к маяку
+| Key | Action |
+| --- | --- |
+| Space | Harvest once or hold |
+| A | Start or pause ongoing harvest |
+| E | Collect nearby drops |
+| Q / F | Hit a spark / pick a wild plant |
+| V | Greet a visitor or accept an invitation |
+| 1–5 | Travel to an unlocked region |
+| B / T / C / K / J | Bag / tools / craft / skills / orders |
+| M / P | Valley map / Amberport after the story |
+| H | Photo mode, or save a harbor photo |
+| Esc / F1 | Back or settings / help |
 
-В пяти главах 30 сюжетных заказов. В мастерской 15 рецептов, от досок до сердца маяка. Кнопка подготовки заказа сама посчитает промежуточные партии и учтёт уже готовые изделия. На карте можно вернуться к каждой восстановленной постройке.
+In photo mode and at the harbor, drag to move the camera, pinch or scroll to zoom, and press **0** to reset. Arrow keys and **+** and **−** work too. Press **Enter** to save a photo in the valley. In a friend's game, use the number keys shown on the targets or **Space** to fish.
 
-| Место | Что добывать | Что искать рядом |
-| --- | --- | --- |
-| [Янтарная роща](docs/images/forest.webp) | Древесина и смола | Куст малины |
-| [Медный грот](docs/images/mine.webp) | Камень и руда | Грибница |
-| [Золотые нивы](docs/images/meadow.webp) | Зерно и лён | Клевер |
-| [Тихая заводь](docs/images/river.webp) | Рыба и камыш | Лотос |
-| [Лунный кряж](docs/images/snow.webp) | Лёд и серебро | Морозный цветок |
+## Saves and offline play
 
-После второго заказа откроется вкладка «Жители» с тремя независимыми просьбами. У них нет срока. Можно закрепить одну вместо основной цели, а потом вернуться к пути «К маяку». Каждые пять просьб украшают ещё одну локацию праздничными огнями.
+Use a browser with WebGL 2. Sound starts on your first interaction. A downloaded **Ambervale.html** includes the art, fonts and recordings. Open it directly without a server or Node.js. The full archive includes **Play.cmd** for Windows. On older WebKit versions without Web Audio keep the accompanying `public/audio` folder beside the standalone file.
 
-После финала доступны последние ранги инструментов. Можно собрать 35 предметов, открыть 11 достижений, познакомиться со всеми пятью зверьками и развить семь навыков до конца. Для этого хватит 36 очков к 37-му уровню. Итоги, альбом и повтор финала находятся в разделе «Рюкзак → Успехи».
+On the web, choose **Settings → Save for offline play** in supported browsers. Wait for **Ready offline**. To finish installing a new version, open the site online, give the update time to download, then close all Ambervale tabs and reopen it.
 
-[Рюкзак](docs/images/bag.webp) · [Заказы](docs/images/orders.webp) · [Ремесло](docs/images/craft.webp) · [Карта](docs/images/map.webp)
+Your save belongs to the browser and site, or to the local file. Before changing device, browser, URL or file location, choose **Settings → Save a copy**. Use **Load save** at your destination. Both the new game and the website accept original 1.0 saves. A Beacon order already under way keeps its original price. Existing requests stay on the board until you deliver them.
 
-## Сохранения
+## Development
 
-Прогресс хранится автоматически в текущем браузере. Игра учитывает даже добычу, которая ещё летит в рюкзак. Повреждение источника в каждой локации сохраняется при переходах. Время закрытой вкладки не приносит ресурсы и не отнимает их.
-
-Перед переносом файла, сменой браузера или очисткой данных выберите **Настройки → Сохранение → Скачать**. На другом устройстве нажмите «Загрузить», выберите JSON и проверьте номер пройденного заказа перед подтверждением. Режим приватного просмотра может очищать хранилище при закрытии.
-
-Если браузер запретил запись или другая вкладка уже обновила данные, на шестерёнке появится восклицательный знак. В этой вкладке всё ещё можно скачать свою копию. Чтобы продолжить с последней записи другой вкладки, обновите страницу.
-
-## Версия для сайта
-
-Для публикации подойдёт содержимое `dist/` или распакованный `Ambervale-web.zip`. Разместите файлы в отдельной директории статического хостинга, сохраните вложенность папок и открывайте адрес этой директории. На HTTPS и локальном хосте в поддерживаемых браузерах есть кнопка **Настройки → Сохранить для игры без сети**. Она скачивает около 18 МБ. Дождитесь надписи «Игра доступна без сети». При желании добавьте адрес на главный экран через меню браузера.
-
-Сетевая сборка и открытый с диска HTML используют разные хранилища. Для переноса подходит тот же JSON. Инструкции по обновлению и проверке размещения есть в [технических заметках](docs/testing.md#автономная-версия-сайта).
-
-## Для разработки
-
-Использовались Node.js 24 и npm. В проект включены готовые ресурсы.
+The project uses TypeScript, Three.js and Vite. The scene and simulation run locally. No backend or API keys are needed. The test environment uses Node.js 24.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-`npm run build` проверяет типы, собирает сайт в `dist/` и упаковывает `Ambervale.html`. Для проверки сайта после сборки выполните `npm run preview`. Команда `npm run archive` создаёт полный комплект с исходниками `Ambervale.zip` и отдельный `Ambervale-web.zip` для сайта. Сценарии тестирования описаны [отдельно](docs/testing.md). `npm run art` нужен только для повторной нарезки исходных атласов.
+`npm run build` type-checks the game, builds the static site in `dist/` and packs `Ambervale.html`. Use `npm run preview` to serve the build locally. For a static host, publish the contents of `dist/` with their relative paths intact. `npm run archive` creates `Ambervale-web.zip` and a complete project bundle, `Ambervale.zip`.
 
-* [Как выбирались игровой цикл, графика и интерфейс](docs/design.md)
-* [Три варианта экономики и расчёт прохождения](docs/balance.md)
-* [Записи и монтаж звука](docs/audio.md)
-* [Исходники иллюстраций и запросы к встроенному ImageGen](art-source/prompts.md)
-* [Лицензии Three.js, Lucide, Lora и Nunito](public/THIRD_PARTY.txt)
+The prepared sprites are checked in. Run `npm run art` only to cut the [source atlases](art-source/prompts.md) again. Third-party notices are included in [the distribution](public/THIRD_PARTY.txt).
+
+[Design notes](docs/design.md) · [Interface review with before and after captures](docs/interface.md) · [Balance experiments](docs/balance.md) · [Testing](docs/testing.md) · [Audio](docs/audio.md)
 

@@ -1,22 +1,36 @@
 @font-face {
   font-family: Nunito;
-  src: url('@fontsource-variable/nunito/files/nunito-cyrillic-wght-normal.woff2') format('woff2');
-  font-weight: 200 1000;
-  font-display: swap;
-  unicode-range: U+0400-052F, U+2116;
-}
-@font-face {
-  font-family: Nunito;
   src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
   font-weight: 200 1000;
   font-display: swap;
 }
-@font-face {
-  font-family: Lora;
-  src: url('@fontsource-variable/lora/files/lora-cyrillic-wght-normal.woff2') format('woff2');
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+0400-052F, U+2116;
+
+.shiny .vital-caption b {
+  color: #ffdc67;
+}
+.shiny .gauge.hp i {
+  background: linear-gradient(#fff5b4, #f6bc28 42%, #c77d1d);
+}
+.shiny .gauge.hp {
+  box-shadow:
+    0 0 0 2px #402006,
+    0 1px 5px #fff3a7,
+    inset 0 0 1px #fff6ae;
+}
+.bust.cargo {
+  padding: 4px;
+  bottom: 50%;
+  transform: translateY(50%);
+}
+.bust.cargo .art {
+  scale: 0.84;
+}
+#vitals.shiny .vital-caption {
+  white-space: nowrap;
+}
+.gain small {
+  padding-left: 9px;
+  border-left: 1px solid #fcda8c69;
 }
 @font-face {
   font-family: Lora;
@@ -34,7 +48,7 @@
   --gold: #ffdb78;
   --rust: #a25c30;
   --edge: clamp(16px, 1.9vw, 36px);
-  --dock-height: 94px;
+  --dock-height: 76px;
   --dock-gap: clamp(17px, 2.7vh, 32px);
   --top: max(env(safe-area-inset-top), var(--edge));
   --foot: max(env(safe-area-inset-bottom), var(--dock-gap));
@@ -369,16 +383,7 @@ button.plaque:hover {
   padding: 0 14px;
   position: relative;
 }
-.stock + .stock:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 9%;
-  bottom: 9%;
-  width: 1px;
-  background: #a0734499;
-  box-shadow: 1px 0 #1a0d0766;
-}
+
 .stock .art {
   font-size: 31px;
 }
@@ -390,6 +395,28 @@ button.plaque:hover {
 }
 .stock:last-child b {
   color: #ffe28d;
+}
+.switches {
+  display: flex;
+  align-items: stretch;
+  padding: 0 2px;
+}
+.switches button {
+  border-radius: 11px;
+  position: relative;
+}
+.switches button:hover {
+  background: #ffde9e15;
+  color: var(--gold);
+}
+.switches button + button:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 23%;
+  bottom: 23%;
+  width: 1px;
+  background: #dab58050;
 }
 .square {
   display: grid;
@@ -511,7 +538,7 @@ button.plaque:hover {
   justify-items: center;
   align-content: center;
   gap: 5px;
-  min-width: 91px;
+  min-width: 73px;
   height: 100%;
   padding: 0 9px;
   font-size: 13.5px;
@@ -540,11 +567,13 @@ button.plaque:hover {
   filter: drop-shadow(0 2px 2px #1508028f);
 }
 .dock-tab:hover,
+.dock-tab:focus-visible,
 .dock-tab[aria-pressed='true'] {
   color: #ffe58a;
   background: #ffe08014;
 }
 .dock-tab:hover .art,
+.dock-tab:focus-visible .art,
 .dock-tab[aria-pressed='true'] .art {
   translate: 0 -4px;
   scale: 1.09;
@@ -555,8 +584,7 @@ button.plaque:hover {
     inset 0 0 0 1px #f8cb6d9c,
     inset 0 0 18px #ffa63116;
 }
-.dock-tab i,
-#travel i {
+.dock-tab i {
   border-radius: 50%;
   position: absolute;
   top: 4px;
@@ -581,35 +609,7 @@ button.plaque:hover {
   display: grid;
   place-items: center;
 }
-#travel {
-  position: absolute;
-  right: max(var(--edge), env(safe-area-inset-right));
-  bottom: var(--foot);
-  width: 90px;
-  height: 82px;
-  display: grid;
-  place-items: end center;
-  padding-bottom: 8px;
-  font-size: 14px;
-  font-weight: 900;
-  z-index: 2;
-}
-#travel .art {
-  position: absolute;
-  font-size: 72px;
-  top: -14px;
-  transition: rotate 0.16s;
-  rotate: 4deg;
-}
-#travel:hover .art {
-  rotate: -5deg;
-}
-#travel i {
-  right: 1px;
-  top: 0;
-  width: 15px;
-  height: 15px;
-}
+
 #vitals {
   position: absolute;
   transform: translateX(-50%);
@@ -910,7 +910,8 @@ button.plaque:hover {
   gap: 5px;
 }
 .gain {
-  background: linear-gradient(90deg, #2c1e0a22, #281708c7 42%);
+  background: linear-gradient(100deg, #2c1e0a44, #281708ca 26%, #281708de);
+  text-shadow: 0 1px 2px #1c120d;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -918,6 +919,11 @@ button.plaque:hover {
   font-size: 14px;
   border-radius: 17px;
   animation: arrive 0.24s ease-out;
+}
+.gain small {
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.94;
 }
 .gain b {
   color: #edff92;
@@ -931,21 +937,61 @@ button.plaque:hover {
   font-size: 29px;
 }
 #sticky {
+  --side: 61px;
   position: absolute;
-  left: 50%;
-  bottom: calc(var(--dock-height) + var(--foot) + 9px);
-  transform: translateX(-50%);
-  padding: 6px 15px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: calc(var(--foot) + 4px);
+  display: grid;
+  place-items: center;
+  width: var(--side);
+  height: var(--side);
+  border-radius: 50%;
+}
+#sticky .art {
+  font-size: calc(var(--side) * 0.66);
 }
 #sticky i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  background: #fbc857;
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #ffdd89;
+  border-radius: 50%;
+  width: calc(var(--side) * 0.42);
+  height: calc(var(--side) * 0.42);
+  color: #fff5be;
+  background: #5a782e;
+  box-shadow:
+    0 0 0 1.5px #341e10,
+    0 2px 3px #24140899;
+}
+#sticky svg {
+  fill: currentColor;
+  width: 57%;
+  height: 57%;
+}
+#sticky[aria-pressed='true'] {
+  background: linear-gradient(#607532, #354322);
+  border-color: #ffe678;
+}
+#sticky[aria-pressed='true'] i {
+  background: #974323;
+}
+#sticky[aria-pressed='true']:before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid #ffe98030;
+  border-top-color: var(--gold);
+  animation: onward 1.5s linear infinite;
+}
+@media (max-width: 730px) {
+  #sticky {
+    --side: 49px;
+    bottom: calc(var(--dock-height) + var(--foot) + 21px);
+  }
 }
 #touch-fx {
   position: absolute;
@@ -1274,19 +1320,11 @@ button.plaque:hover {
   visibility: visible;
   pointer-events: auto;
 }
-.book-open #harvest-list,
-.book-open #travel {
+.book-open #harvest-list {
   display: none;
 }
-.book-open:not(.blocked) #dock {
-  left: calc((100% - var(--book-width, 430px) - 25px) / 2);
-}
-.book-open:not(.blocked) #task {
-  bottom: auto;
-  top: calc(var(--top) + 92px);
-}
 .book-open:not(.blocked) #sticky {
-  left: calc((100% - var(--book-width, 430px) - 25px) / 2);
+  display: none;
 }
 .still *,
 .still *::before,
@@ -1301,10 +1339,10 @@ button.plaque:hover {
 }
 @media (min-width: 1810px) and (min-height: 950px) {
   :root {
-    --dock-height: 106px;
+    --dock-height: 86px;
   }
   .dock-tab {
-    min-width: 104px;
+    min-width: 83px;
     font-size: 15.5px;
   }
   .dock-tab .art {
@@ -1314,13 +1352,7 @@ button.plaque:hover {
     min-width: 275px;
     height: 92px;
   }
-  #travel {
-    height: 93px;
-    width: 98px;
-  }
-  #travel .art {
-    font-size: 84px;
-  }
+
   .objective {
     font-size: 17px;
   }
@@ -1331,11 +1363,11 @@ button.plaque:hover {
 @media (max-width: 1230px), (max-height: 740px) {
   :root {
     --edge: 17px;
-    --dock-height: 82px;
+    --dock-height: 67px;
     --dock-gap: 17px;
   }
   .dock-tab {
-    min-width: 78px;
+    min-width: 63px;
     font-size: 12.5px;
     padding: 0 7px;
   }
@@ -1396,14 +1428,7 @@ button.plaque:hover {
   .need .art {
     font-size: 19px;
   }
-  #travel {
-    width: 78px;
-    height: 73px;
-    padding-bottom: 6px;
-  }
-  #travel .art {
-    font-size: 65px;
-  }
+
   #vitals {
     min-width: 164px;
   }
@@ -1447,13 +1472,7 @@ button.plaque:hover {
   #toast {
     top: calc(var(--top) + 67px);
   }
-  #travel {
-    width: 70px;
-    height: 69px;
-  }
-  #travel .art {
-    font-size: 60px;
-  }
+
   #top-right {
     gap: 8px;
   }
@@ -1467,7 +1486,7 @@ button.plaque:hover {
   :root {
     --edge: 12px;
     --dock-gap: 14px;
-    --dock-height: 75px;
+    --dock-height: 63px;
   }
   #top-left {
     max-width: 57vw;
@@ -1524,29 +1543,16 @@ button.plaque:hover {
   .stock .art {
     font-size: 23px;
   }
-  .stock:nth-child(2) {
-    display: none;
-  }
+
   .stock b {
     font-size: 14px;
   }
   #task {
     top: calc(var(--top) + 68px);
   }
-  #travel {
-    bottom: auto;
-    top: calc(var(--top) + 66px);
-    height: 53px;
-    width: 63px;
-    font-size: 11px;
-    padding-bottom: 4px;
-  }
-  #travel .art {
-    font-size: 49px;
-    top: -10px;
-  }
+
   #dock {
-    width: min(455px, calc(100% - 24px));
+    width: min(336px, calc(100% - 30px));
     padding: 5px;
     gap: 0;
     border-radius: 17px;
@@ -1565,9 +1571,7 @@ button.plaque:hover {
   .dock-tab .art {
     font-size: 38px;
   }
-  .dock-tab:nth-child(2) {
-    flex: 1.28;
-  }
+
   #toast {
     top: calc(var(--top) + 139px);
     bottom: auto;
@@ -1596,7 +1600,7 @@ button.plaque:hover {
     gap: 6px;
   }
   #harvest-list {
-    top: calc(var(--top) + 138px);
+    top: calc(var(--top) + 61px);
   }
   .gain {
     gap: 5px;
@@ -1605,7 +1609,13 @@ button.plaque:hover {
   .gain .art {
     font-size: 23px;
   }
-  .gain span {
+  .gain small {
+    display: none;
+  }
+  .gain b {
+    font-size: 14px;
+  }
+  .switches button + button:before {
     display: none;
   }
   #prompt {
@@ -1640,7 +1650,7 @@ button.plaque:hover {
     font-size: 20px;
   }
   #harvest-list {
-    top: calc(var(--top) + 133px);
+    top: calc(var(--top) + 60px);
   }
   .dock-tab .art {
     font-size: 35px;
@@ -1679,10 +1689,6 @@ button.plaque:hover {
   }
 }
 @media (max-width: 380px) {
-  #supplies .stock:first-child,
-  .stock:nth-child(3):before {
-    display: none;
-  }
   #task {
     min-width: 168px;
     max-width: 213px;
@@ -1723,14 +1729,7 @@ button.plaque:hover {
   #task .need .art {
     font-size: 15px;
   }
-  #travel {
-    top: calc(var(--top) + 65px);
-    width: 52px;
-    height: 45px;
-  }
-  #travel .art {
-    font-size: 40px;
-  }
+
   #tutorial {
     margin-top: 5px;
     font-size: 11.5px;
@@ -1740,7 +1739,7 @@ button.plaque:hover {
     bottom: auto;
   }
   #harvest-list {
-    top: calc(var(--top) + 113px);
+    top: calc(var(--top) + 58px);
   }
   .objective {
     font-size: 12px;
@@ -1766,7 +1765,7 @@ button.plaque:hover {
     border-radius: 14px;
   }
   .dock-tab {
-    min-width: 62px;
+    min-width: 51px;
     font-size: 10px;
     padding: 0 6px;
     gap: 3px;
@@ -1838,16 +1837,7 @@ button.plaque:hover {
   #task > svg {
     width: 12px;
   }
-  #travel {
-    width: 57px;
-    height: 50px;
-    font-size: 11px;
-    padding-bottom: 5px;
-  }
-  #travel .art {
-    font-size: 43px;
-    top: -9px;
-  }
+
   #tutorial {
     display: none;
   }
@@ -1866,9 +1856,8 @@ button.plaque:hover {
     font-size: 25px;
   }
   #sticky {
-    padding: 5px 11px;
-    font-size: 11px;
-    bottom: calc(var(--dock-height) + var(--foot) + 6px);
+    --side: 46px;
+    bottom: calc(var(--foot) + 5px);
   }
   #vitals {
     min-width: 130px;

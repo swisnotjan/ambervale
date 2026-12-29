@@ -13,6 +13,7 @@ import {
   join,
   activeOrder,
   canMake,
+  readyProject,
   readyTools,
   type Page,
   type Tab,
@@ -24,10 +25,13 @@ import {
   type Drop,
   locales,
   items,
+  gilded,
+  homeIcon,
+  fieldName,
+  curios,
   raw,
   canPay,
   planCraft,
-  orders,
   MAX_LEVEL,
   zones,
 } from '../sim'
@@ -72,8 +76,8 @@ const swingPoses: Record<Zone, [string, string, string, number]> = {
 const screen = `
   <div id="hud">
     <div id="top-left">
-      <button id="place" type="button" data-do="map" class="plaque" data-tip="Карта долины · M">
-        <span class="place-art"></span>
+      <button id="place" type="button" data-do="map" class="plaque" aria-haspopup="dialog" aria-keyshortcuts="M" data-tip="Valley map · M">
+        <span class="place-art">${art('map')}</span>
         <span class="location-meta"><span class="place-name"></span>
           <span class="level-line"><span id="level"></span><span class="gauge xp"><i></i></span></span>
         </span>
@@ -81,10 +85,16 @@ const screen = `
       </button>
     </div>
     <div id="top-right">
-      <button id="supplies" type="button" data-do="bag" class="plaque"></button>
-      ${join('mute', glyph('Volume2', 21), 'square plaque mute', 'Выключить звук')}
-      ${join('config', glyph('Settings', 23), 'square plaque config', 'Настройки · Esc')}
+      <button id="supplies" type="button" aria-describedby="local-supplies" data-do="bag" class="plaque" data-tip="Coins · Open bag">
+        <span class="stock">${art('coin')}<b id="num-coin"></b></span>
+      </button>
+      <span id="local-supplies" hidden></span>
+      <div class="switches plaque">
+      ${join('mute', glyph('Volume2', 21), 'square mute', 'Mute')}
+      ${join('config', glyph('Settings', 23), 'square config', 'Settings · Esc')}
+      </div>
     </div>
+    <button id="invite" type="button" class="plaque" data-do="play-friend" hidden></button>
     <button id="task" type="button" data-do="task" class="plaque"></button>
     <div id="vitals" aria-hidden="true">
       <div class="vital-caption"><b></b><span></span></div>
@@ -95,18 +105,17 @@ const screen = `
     <div id="prompt" aria-hidden="true"><div class="aim"><i></i><i></i><i></i><i></i></div><div class="swing"></div></div>
     <div id="bonus" hidden><span></span><i></i></div>
     <div id="precision" hidden>${glyph('Sparkles', 22)}</div>
-    <nav id="dock" aria-label="Меню игры" class="plaque">
-      ${tabs.map((key, i) => `<button type="button" id="nav-${key}" data-do="${key}" class="dock-tab" data-tip="${names[key]} · ${keyHints[i]}" aria-pressed="false">${art(key)}<span>${names[key]}</span><i hidden></i></button>`).join('')}
+    <nav id="dock" aria-label="Menu" class="plaque">
+      ${tabs.map((key, i) => `<button type="button" id="nav-${key}" data-do="${key}" class="dock-tab" aria-label="${names[key]}" aria-keyshortcuts="${keyHints[i]}" data-tip="${names[key]} · ${keyHints[i]}" aria-pressed="false">${art(key)}<i hidden></i></button>`).join('')}
     </nav>
-    <button type="button" id="travel" class="plaque" data-do="map" data-tip="Перейти в другую локацию · M">${art('map')}<span>Карта</span><i hidden></i></button>
     <div id="harvest-list"></div>
-    <button id="sticky" data-do="stop" type="button" class="plaque" hidden><i></i>Остановить</button>
+    <button type="button" id="sticky" data-do="auto" class="plaque" aria-pressed="false" aria-keyshortcuts="A" aria-label="Auto harvest" data-tip="Auto harvest · A" hidden><span class="auto-tool"></span><i>${glyph('Play', 13)}</i></button>
   </div>
   <div id="shade"></div>
   <div id="landmark" hidden><small></small><h2></h2>
     <button id="leave-view" type="button" class="plaque"><span></span>${glyph('ChevronRight', 18)}</button>
   </div>
-  <section id="panel" role="dialog" aria-label="Меню" hidden></section>
+  <section id="panel" role="dialog" aria-label="Menu" hidden></section>
   <div id="touch-fx" aria-hidden="true"></div>
   <div id="craft-fx" aria-hidden="true"></div>
   <aside id="toast" aria-live="polite"></aside>
@@ -141,7 +150,7 @@ export class Hud {
   manualSave(on: boolean) {
     const config = tag('#top-right .config')
     config.classList.toggle('manual', on)
-    const hint = on ? 'Настройки · Скачайте прогресс вручную' : 'Настройки · Esc'
+    const hint = on ? 'Settings · Save a copy manually' : 'Settings · Esc'
     config.dataset.tip = hint
     config.setAttribute('aria-label', hint)
   }
@@ -162,6 +171,7 @@ export class Hud {
   private auto = false
   private sparkCount = -1
   private showingHint = false
+  private hintTimer = 0
   private dockY = 0
   private current?: Page
   private targetEl?: HTMLElement
@@ -191,18 +201,21 @@ export class Hud {
       if (t && t !== this.targetEl) {
         this.hideTip()
         this.targetEl = t
-        this.schedule = window.setTimeout(() => {
-          if (!t.isConnected) return
-          put(this.tip, t.dataset.tip!)
-          this.tip.hidden = false
-          const p = t.getBoundingClientRect()
-          this.tip.style.left =
-            Math.max(
-              9,
-              Math.min(innerWidth - this.tip.offsetWidth - 9, p.x + p.width / 2 - this.tip.offsetWidth / 2),
-            ) + 'px'
-          this.tip.style.top = (p.y > 90 ? p.y - this.tip.offsetHeight - 9 : p.bottom + 9) + 'px'
-        }, 480)
+        this.schedule = window.setTimeout(
+          () => {
+            if (!t.isConnected) return
+            put(this.tip, t.dataset.tip!)
+            this.tip.hidden = false
+            const p = t.getBoundingClientRect()
+            this.tip.style.left =
+              Math.max(
+                9,
+                Math.min(innerWidth - this.tip.offsetWidth - 9, p.x + p.width / 2 - this.tip.offsetWidth / 2),
+              ) + 'px'
+            this.tip.style.top = (p.y > 90 ? p.y - this.tip.offsetHeight - 9 : p.bottom + 9) + 'px'
+          },
+          t.matches('.dock-tab, #sticky, #place') ? 240 : 600,
+        )
       }
     })
     root.addEventListener('pointerout', (e) => {
@@ -216,7 +229,22 @@ export class Hud {
     this.tip.hidden = true
     this.targetEl = undefined
   }
+  teach(text: string, ms = 2600) {
+    const n = tag('#tutorial')
+    clearTimeout(this.hintTimer)
+    put(n, text)
+    this.hintTimer = window.setTimeout(() => {
+      this.hintTimer = 0
+      put(n, '')
+    }, ms)
+  }
+  ready() {
+    if (this.pref.motion) pop(tag('#task'), 'ready', 440)
+    this.teach('', 0)
+  }
   resetMessages() {
+    clearTimeout(this.hintTimer)
+    this.hintTimer = 0
     this.hideTip()
     this.icons.forEach((icon) => clearTimeout(icon.timer))
     this.icons.clear()
@@ -244,105 +272,94 @@ export class Hud {
     if (z !== this.cachedZone) {
       document.body.dataset.place = z
       this.cachedZone = z
-      html(tag('.place-art'), art(z))
       put(tag('.place-name'), locales[z].name)
       html(
-        tag('#supplies'),
-        [raw[z][0], raw[z][1], 'coin']
-          .map(
-            (id) =>
-              `<span class="stock" data-tip="${id === 'coin' ? 'Монеты' : items[id as Item].name}">${art(id)}<b id="num-${id}"></b></span>`,
-          )
-          .join(''),
+        tag('#local-supplies'),
+        raw[z]
+          .slice(0, 2)
+          .map((id) => items[id].name + ' <b id="num-' + id + '"></b>')
+          .join(', '),
       )
       tag('#world').setAttribute('aria-keyshortcuts', 'Space E Q F V')
     }
-    const tool = toolArt(z, s.tools[z])
+    const tool = toolArt(z, s.tools[z], s.gilding[z])
     if (this.equipped !== tool) {
       this.equipped = tool
       html(tag('.swing'), art(tool))
+      html(tag('.auto-tool'), art(tool))
     }
     const mute = tag('.mute')
     html(mute, glyph(p.muted ? 'VolumeX' : 'Volume2', 21))
-    mute.dataset.tip = p.muted ? 'Включить звук' : 'Выключить звук'
+    mute.dataset.tip = p.muted ? 'Unmute' : 'Mute'
     mute.setAttribute('aria-label', mute.dataset.tip)
-    for (const id of [raw[z][0], raw[z][1], 'coin'] as const) {
-      const n = tag('#num-' + id)
-      const val = abbr(id === 'coin' ? s.coins : s.bag[id])
-      if (n.textContent !== val && n.textContent && p.motion) pop(n.parentElement!)
-      put(n, val)
-    }
-    const [main, secondary] = raw[z]
-    tag('#supplies').setAttribute(
-      'aria-label',
-      'Рюкзак. ' +
-        items[main].name +
-        ' ' +
-        number(s.bag[main]) +
-        ', ' +
-        items[secondary].name +
-        ' ' +
-        number(s.bag[secondary]) +
-        ', монеты ' +
-        number(s.coins),
-    )
+    for (const id of raw[z].slice(0, 2)) put(tag('#num-' + id), String(s.bag[id]))
+    const coins = tag('#num-coin')
+    const val = abbr(s.coins)
+    if (coins.textContent !== val && coins.textContent && p.motion && this.auto === false)
+      pop(coins.parentElement!)
+    put(coins, val)
+    tag('#supplies').setAttribute('aria-label', val + ' coins · Open bag')
+    tag('#place').setAttribute('aria-label', locales[z].name + ' Lv. ' + l.level + ' · Valley map')
+    tag('#sticky').hidden = !(this.auto || s.step >= 1 || s.stats.hits >= 24)
+    const shiny = gilded(d.cleared)
+    const source = locales[z].sources[d.variant]
+    const caption = shiny ? 'Gilded ' + source.toLowerCase() : source
     tag('#world').setAttribute(
       'aria-label',
       locales[z].name +
         '. ' +
-        locales[z].sources[d.variant] +
-        '. Прочность ' +
+        caption +
+        '. Durability ' +
         d.hp +
-        ' из ' +
+        ' of ' +
         d.max +
-        '. Пробел для добычи, E для сбора.',
+        '. Space to harvest, E to collect.',
     )
-    put(tag('#level'), 'Ур. ' + l.level)
+    put(tag('#level'), 'Lv. ' + l.level)
     tag('.xp i').style.width = percent(l.filled, l.total)
     tag('.level-line').dataset.tip =
-      l.level === MAX_LEVEL ? 'Высший уровень' : number(l.filled) + ' / ' + number(l.total) + ' опыта'
+      l.level === MAX_LEVEL ? 'All skill points earned' : number(l.filled) + ' / ' + number(l.total) + ' XP'
     const order = activeOrder(g, side)
-    let ready = false
-    if (order) {
-      const paid = canPay(order.cost, s.bag),
-        make = canMake(g, order.cost)
-      ready = paid || make
-      let info = pairs(order.cost)
-      let [key, amt] = info.find(([k, n]) => n > s.bag[k]) ?? info[0]
-      let count = s.bag[key]
-      const plan = planCraft(order.cost, s.bag)
-      const need = pairs(plan.needs)
-      if (!ready && need.length) {
-        const [item, miss] = need.find(([id]) => items[id].zone === z) ?? need[0]
-        key = item
-        count = s.bag[key]
+    const paid = canPay(order.cost, s.bag),
+      make = canMake(g, order.cost)
+    const ready = readyProject(g, order) && (paid || make)
+    const need = pairs(planCraft(order.cost, s.bag).needs)
+    const local = need.find(([id]) => items[id].zone === z)
+    const pjt = order.project
+    let line = ''
+    if (ready) {
+      const build = pjt && !pjt.voyage && pjt.load + 1 === pjt.total
+      line = paid
+        ? glyph(build ? 'Hammer' : 'Check', 17) + (pjt?.voyage ? ' Set sail' : build ? ' Build' : ' Deliver')
+        : glyph('Hammer', 16) + (pjt ? ' Craft shipment' : ' Craft order')
+    } else if (pjt && pjt.done < pjt.target && (z === order.zone || !need.length)) {
+      const name = z === order.zone ? fieldName(z, pjt) : locales[order.zone].name
+      line =
+        art(order.zone) +
+        '<span>' +
+        name +
+        '</span><strong>' +
+        abbr(pjt.done) +
+        ' / ' +
+        abbr(pjt.target) +
+        '</strong>'
+    } else if (pjt && pjt.fee > s.coins && !need.length) {
+      line = art('coin') + '<strong>' + abbr(s.coins) + ' / ' + abbr(pjt.fee) + '</strong>'
+    } else if (need.length) {
+      const [key, miss] = local ?? need[0]
+      const count = s.bag[key],
         amt = count + miss
-      }
-      const line = paid
-        ? glyph('Check', 17) + ' Заказ готов'
-        : make
-          ? glyph('Hammer', 16) + ' Можно изготовить'
-          : art(key) +
-            '<span>' +
-            items[key].name +
-            '</span><strong>' +
-            abbr(Math.min(count, amt)) +
-            ' / ' +
-            abbr(amt) +
-            '</strong>'
-      html(
-        tag('#task'),
-        `<span class="bust">${art(portrait[order.zone])}</span><span class="todo"><span class="objective">${order.title}</span><span class="need">${line}</span></span>${glyph('ChevronRight', 18)}`,
-      )
-      tag('#task').classList.toggle('ready', ready)
-    } else {
-      html(
-        tag('#task'),
-        `<span class="bust">${art('tower')}</span><span class="todo"><span class="objective">Маяк зажжён</span><span class="need">Заказы жителей</span></span>${glyph('ChevronRight', 17)}`,
-      )
-      tag('#task').classList.remove('ready')
+      line =
+        art(key) + '<span>' + items[key].name + '</span><strong>' + abbr(count) + ' / ' + abbr(amt) + '</strong>'
     }
-    put(tag('.vital-caption b'), locales[z].sources[d.variant])
+    const bust = pjt ? (pjt.voyage ? 'voyage' : homeIcon[order.zone]) : portrait[order.zone]
+    html(
+      tag('#task'),
+      `<span class="bust${pjt ? ' cargo' : ''}">${art(bust)}</span><span class="todo"><span class="objective">${order.title}</span><span class="need">${line}</span></span>${glyph('ChevronRight', 18)}`,
+    )
+    tag('#task').classList.toggle('ready', ready)
+    this.vitals.classList.toggle('shiny', shiny)
+    put(tag('.vital-caption b'), caption)
     put(tag('.vital-caption span'), d.hp + ' / ' + d.max)
     if (this.bar.dataset.max !== String(d.max)) {
       this.bar.dataset.max = String(d.max)
@@ -359,8 +376,9 @@ export class Hud {
       Array.from(row.children).forEach((el, i) => el.classList.toggle('on', i < n))
       if (this.sparkCount > 0 && this.pref.motion) pop(row, 'precision')
     }
-    const hint = p.showHints && s.stats.hits < 2
-    put(tag('#tutorial'), hint ? 'Нажмите или удерживайте' : '')
+    const hint = p.showHints && s.stats.hits === 0
+    if (!this.hintTimer)
+      put(tag('#tutorial'), hint ? (matchMedia('(pointer:coarse)').matches ? 'Tap or hold' : 'Click or hold') : '')
     if (this.showingHint !== hint) {
       this.showingHint = hint
       this.layoutVitals()
@@ -371,16 +389,11 @@ export class Hud {
       badge.classList.toggle('badge', !!n)
       put(badge, n ? String(n) : '')
     }
-    sign('orders', ready || s.contracts.some((o) => canPay(o.cost, s.bag)))
-    sign('tools', readyTools(g).length > 0)
+    // The pinned card already signals its own delivery or craft action.
+    sign('orders', false)
+    sign('tools', readyTools(g).includes(z))
     sign('perks', s.points > 0, s.points)
-    sign('craft', !!order && canMake(g, order.cost))
-    tag('#travel i').hidden = !(
-      order &&
-      g.unlocked(order.zone) &&
-      s.zone !== order.zone &&
-      orders[s.step - 1]?.unlock === order.zone
-    )
+    sign('craft', false)
   }
   setPage(page?: Page) {
     this.hideTip()
@@ -391,6 +404,7 @@ export class Hud {
     this.current = page
     document.body.classList.toggle('panel-open', !!page)
     document.body.classList.toggle('book-open', this.isBook)
+    tag('#task').hidden = page === 'orders' && !this.blocked
     document.body.classList.toggle('blocked', this.blocked)
     this.panel.hidden = !page
     if (page) {
@@ -405,9 +419,9 @@ export class Hud {
     document.body.classList.toggle('viewing', !!name)
     tag('#landmark').hidden = !name
     if (name) {
-      put(tag('#landmark small'), replay ? locales[this.w.zone].name : 'Работа завершена')
+      put(tag('#landmark small'), replay ? locales[this.w.zone].name : 'Restored')
       put(tag('#landmark h2'), name)
-      put(tag('#leave-view span'), replay ? 'К карте' : 'Дальше')
+      put(tag('#leave-view span'), replay ? 'Back to map' : 'Continue')
       tag('#leave-view').focus({ preventScroll: true })
     }
   }
@@ -441,16 +455,15 @@ export class Hud {
     if (!scroll || !arrow) return
     const more = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 7
     scroll.classList.toggle('continues', more)
+    scroll.tabIndex = scroll.scrollHeight > scroll.clientHeight + 7 ? 0 : -1
     if (!more && arrow === document.activeElement) scroll.focus({ preventScroll: true })
     arrow.hidden = !more
-    if (more) arrow.style.top = scroll.offsetTop + scroll.clientHeight - 25 + 'px'
   }
   private layoutVitals() {
     const w = this.w
     const desired = w.height * [0.762, 0.755, 0.776, 0.726, 0.763][zones.indexOf(w.zone)]
     const gap = w.height < 625 ? 10 : 17
-    const aboveDock =
-      this.dockY - gap - this.vitals.offsetHeight - (this.auto ? 38 : 0) - (this.sparkCount > 0 ? 13 : 0)
+    const aboveDock = this.dockY - gap - this.vitals.offsetHeight - (this.sparkCount > 0 ? 13 : 0)
     this.vitalsTop = Math.max(w.height * 0.53, Math.min(desired, aboveDock))
     this.vitals.style.top = this.vitalsTop + 'px'
   }
@@ -460,7 +473,13 @@ export class Hud {
   setAuto(running: boolean) {
     if (running === this.auto) return
     this.auto = running
-    tag('#sticky').hidden = !running
+    const button = tag('#sticky')
+    button.hidden = !(running || this.sim.s.step >= 1 || this.sim.s.stats.hits >= 24)
+    button.setAttribute('aria-pressed', String(running))
+    button.dataset.tip = running ? 'Pause harvesting · A' : 'Auto harvest · A'
+    button.setAttribute('aria-label', running ? 'Pause harvesting' : 'Auto harvest')
+    html(tag('#sticky i'), glyph(running ? 'Pause' : 'Play', 13))
+    this.hideTip()
     this.layoutVitals()
   }
   private position(a: HTMLElement, p: ScreenPoint) {
@@ -621,7 +640,7 @@ export class Hud {
     if (burst) {
       const prize = document.createElement('span')
       prize.className = 'cache-burst'
-      prize.textContent = 'Золотая россыпь!'
+      prize.textContent = 'Spark rush!'
       prize.style.left = Math.min(innerWidth - 98, Math.max(98, p.x)) + 'px'
       prize.style.top = Math.max(138, p.y - 47) + 'px'
       this.fx.append(prize)
@@ -639,7 +658,7 @@ export class Hud {
   }
   greet(p: ScreenPoint, first: boolean) {
     const friend = friends[this.sim.s.zone]
-    if (first) this.toast(friend.name, friend.icon, 'Новая встреча')
+    if (first) this.toast(friend.name, friend.icon, 'New friend')
     const n = document.createElement('span')
     n.className = 'hearts'
     n.innerHTML = '<i>♥</i><i>♥</i><i>♥</i>'
@@ -647,6 +666,16 @@ export class Hud {
     n.style.top = p.y - 36 + 'px'
     this.fx.append(n)
     setTimeout(() => n.remove(), 1350)
+  }
+  curioGain(index: number, count: number) {
+    const c = curios[index]
+    const node = document.createElement('div')
+    node.className = 'gain special'
+    node.innerHTML = art(c.icon) + '<b>+1</b><small>' + number(count) + '</small>'
+    node.setAttribute('aria-label', c.name)
+    tag('#harvest-list').append(node)
+    setTimeout(() => node.classList.add('vanish'), 1750)
+    setTimeout(() => node.remove(), 2030)
   }
   pickup(d: Drop, p: ScreenPoint, rare: boolean) {
     if (rare && this.pref.motion) {
@@ -657,25 +686,23 @@ export class Hud {
       this.fx.append(sparkle)
       window.setTimeout(() => sparkle.remove(), 390)
     }
-    if (rare)
-      this.toast(
-        items[d.id].name + '  +' + d.count,
-        d.id,
-        items[d.id].kind === 'rare' ? 'Редкая находка' : 'Собрано',
-      )
+    if (rare && this.sim.s.found[d.id] === d.count)
+      this.toast(items[d.id].name + '  +' + d.count, d.id, items[d.id].kind === 'rare' ? 'Rare find' : 'New find')
     if (this.pref.motion) pop(tag('#nav-bag img'), 'grab', 232)
     const list = tag('#harvest-list')
     let e = this.icons.get(d.id)
     if (!e) {
       const node = document.createElement('div')
       node.className = 'gain' + (rare ? ' special' : '')
-      node.innerHTML = art(d.id) + '<span>' + items[d.id].name + '</span><b></b>'
+      node.innerHTML = art(d.id) + '<b></b><small></small>'
+      node.setAttribute('aria-label', items[d.id].name)
       list.append(node)
       e = { node, count: 0, timer: 0 }
       this.icons.set(d.id, e)
     }
     e.count += d.count
-    put(e.node.querySelector('b')!, '+' + number(e.count))
+    put(e.node.querySelector('b')!, '+' + abbr(e.count))
+    put(e.node.querySelector('small')!, abbr(this.sim.s.bag[d.id]))
     if (this.pref.motion) pop(e.node.querySelector('b')!, 'jump', 220)
     clearTimeout(e.timer)
     e.timer = window.setTimeout(() => {
@@ -691,9 +718,9 @@ export class Hud {
     box.innerHTML =
       art(icon) + '<span>' + (small ? '<small>' + small + '</small>' : '') + '<b>' + text + '</b></span>'
     list.append(box)
-    const limit = this.blocked || innerWidth <= 730 || innerHeight < 480 ? 1 : 2
+    const limit = 1
     while (list.childElementCount > limit) list.firstElementChild!.remove()
-    const stay = this.blocked ? 1970 : 2670
+    const stay = this.blocked ? 1550 : 2080
     window.setTimeout(() => box.classList.add('vanish'), stay)
     window.setTimeout(() => box.remove(), stay + 295)
   }

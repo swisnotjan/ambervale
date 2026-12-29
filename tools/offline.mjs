@@ -80,12 +80,12 @@ try {
   assert.equal(await page.evaluate(() => navigator.serviceWorker.controller), null)
   await click('config')
   await click('offline')
-  await page.getByText('Повторить загрузку').waitFor()
+  await page.getByRole('button', { name: 'Try again', exact: true }).waitFor()
   assert.equal(await page.evaluate(() => navigator.serviceWorker.controller), null)
   incomplete = false
   await page.waitForTimeout(210)
   await click('offline')
-  await page.getByText('Игра доступна без сети').waitFor()
+  await page.getByText('Ready offline').waitFor()
   await page.waitForFunction(() => navigator.serviceWorker.controller)
   await shot('ready')
   const count = await page.evaluate(async () => {
@@ -140,7 +140,7 @@ try {
   await page.touchscreen.tap(188, 338)
   await click('config')
   assert.equal((await read()).state.stats.hits, 2)
-  await page.getByText('Игра доступна без сети').waitFor()
+  await page.getByText('Ready offline').waitFor()
   assert.deepEqual(failures, [])
   verify()
   console.log(

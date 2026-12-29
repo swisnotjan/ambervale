@@ -24,7 +24,7 @@ for (const size of [
         elements
           .filter(
             (el) =>
-              !/[a-zа-яё]/i.test((el.getAttribute('aria-label') || el.innerText).trim()) &&
+              !/[a-z]/i.test((el.getAttribute('aria-label') || el.innerText).trim()) &&
               !/^×\d+$/.test(el.innerText),
           )
           .map((el) => el.dataset.do),
