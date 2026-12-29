@@ -3,6 +3,7 @@ import { firstStep, items, orders } from './catalog.ts'
 import { offers } from './contracts.ts'
 import { charges, outings } from './friends.ts'
 import { colorways, requirement } from './harbor.ts'
+import { restoreLights } from './lights.ts'
 import { curios, gilded } from './curios.ts'
 import { experience, hp, MAX_TOOL, MAX_GILD, gildCost, MASTERY, perks, upgrade } from './economy.ts'
 
@@ -100,6 +101,8 @@ export function loadState(input: unknown, random: () => number): State {
     curios: curios.map((_, i) => (step >= firstStep(zones[Math.floor(i / 5)]) ? count(collection[i], 20) : 0)),
     harbor: {
       focus: isZone(harbor.focus) ? harbor.focus : 'forest',
+      lens: 'day',
+      collection: ['day'],
       docks: table(zones, (z) => {
         const entry = record(docks[z])
         const loads = count(entry.loads)
@@ -134,6 +137,7 @@ export function loadState(input: unknown, random: () => number): State {
     },
   }
   const gilds = record(source.gilding)
+  restoreLights(state, harbor.lens, harbor.collection)
   for (const z of zones) {
     const target = count(gilds[z], MAX_GILD)
     while (state.gilding[z] < target) {

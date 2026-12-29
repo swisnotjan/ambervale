@@ -251,10 +251,11 @@ export class Book {
   costButton(id: Item, target: number, full = false) {
     const s = this.sim.s,
       amount = s.bag[id],
-      ok = amount >= target
+      ok = amount >= target,
+      show = ok ? abbr : number
     return join(
       'material:' + id,
-      `${art(id)}<span>${items[id].name}${!ok && items[id].kind !== 'made' && items[id].zone !== s.zone ? '<small>' + locales[items[id].zone].name + '</small>' : ''}</span><strong>${abbr(amount)}<em> / ${abbr(target)}</em></strong>${ok ? glyph('CircleCheck', 18) : glyph('ChevronRight', 18)}`,
+      `${art(id)}<span>${items[id].name}${!ok && items[id].kind !== 'made' && items[id].zone !== s.zone ? '<small>' + locales[items[id].zone].name + '</small>' : ''}</span><strong>${show(amount)}<em> / ${show(target)}</em></strong>${ok ? glyph('CircleCheck', 18) : glyph('ChevronRight', 18)}`,
       'require' + (ok ? ' met' : '') + (full ? ' full' : ''),
     )
   }
@@ -610,7 +611,7 @@ export class Book {
       <div><h3>Level ${l.level}</h3><div class="meter"><i style="width:${percent(l.filled, l.total)}"></i></div></div>
       <b>${l.level === MAX_LEVEL ? 'Max level' : number(l.filled) + ' / ' + number(l.total) + ' XP'}</b>
     </div>
-    ${separator('Skill points', String(s.points))}
+    ${l.level === MAX_LEVEL && !s.points ? separator('Skills', glyph('Check', 16)) : separator('Skill points', String(s.points))}
     <div class="perks">${perks
       .filter((p) => !p.mastery || l.level >= MASTERY)
       .map((p) => {
@@ -625,6 +626,11 @@ export class Book {
         </div>`
       })
       .join('')}</div>`
+  }
+  private reward({ coins, xp }: ReturnType<typeof activeOrder>, extra = '') {
+    const money = coins ? art('coin') + '<b>+' + number(coins) + '</b>' : ''
+    const progress = this.sim.level().level < MAX_LEVEL ? art('xp') + '<b>+' + number(xp) + ' XP</b>' : ''
+    return money || progress || extra ? `<div class="reward">${money}${progress}${extra}</div>` : ''
   }
   private harborCard(job: ReturnType<typeof activeOrder>) {
     const g = this.sim,
@@ -692,11 +698,7 @@ export class Book {
       ${p.fee ? `<div class="money ${p.fee > s.coins ? 'short' : 'met'}">${art('coin')} Coins <b>${abbr(s.coins)} / ${number(p.fee)}</b>${p.fee <= s.coins ? glyph('CircleCheck', 18) : ''}</div>` : ''}
       </div>
       ${this.materials()}
-      <div class="reward">
-        ${job.coins ? art('coin') + '<b>+' + abbr(job.coins) + '</b>' : ''}
-        ${art('xp')}<b>+${number(job.xp)}</b>
-        ${increase ? art(z) + '<b>+' + increase + '% yield</b>' : ''}
-      </div>
+      ${this.reward(job, increase ? art(z) + '<b>+' + increase + '% yield</b>' : '')}
     </div><!--action-->${action}`
   }
   private journal() {
@@ -748,7 +750,7 @@ export class Book {
     <div class="order-needs">
       ${this.cost(job.cost)}
       ${this.materials()}
-      <div class="reward">${art('coin')}<b>+${number(job.coins)}</b>${art('xp')}<b>+${number(job.xp)} XP</b></div>
+      ${this.reward(job)}
       ${neu ? '<div class="news">' + art(neu) + 'Opens ' + locales[neu].name + '</div>' : ''}
       ${side ? this.garlands() : ''}
     </div><!--action-->${action}`
@@ -1066,10 +1068,11 @@ export class Book {
         'Amberport',
         'After the beacon, choose a district in Orders. Each region tracks its own work. An ordinary hit earns one harvest point, a spark earns five and a plant earns twelve.',
       ],
+      ['voyage', 'Voyages', 'Finish ten builds in one district to open its shipping routes.'],
       [
-        'voyage',
-        'Voyages',
-        'Finish ten builds in a district to open its shipping routes. Repaint your buildings at the harbor.',
+        'tower',
+        'Lighthouse',
+        'Tap the tower in Amberport to preview new lighting for the valley. Switching lenses you own is free.',
       ],
     ]
     return (
@@ -1090,7 +1093,12 @@ export class Book {
         ['1–5', 'Travel'],
         ['B · T · C · K · J', 'Menu tabs'],
         ['M', 'Map'],
-        ['P', 'Harbor'],
+        ...(this.sim.s.step === orders.length
+          ? [
+              ['P', 'Harbor'],
+              ['L', 'Lenses in Amberport'],
+            ]
+          : []),
         ['H', 'Photo mode'],
         ['F1', 'How to play'],
         ['Esc', 'Back or settings'],

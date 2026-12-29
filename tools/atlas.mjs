@@ -93,6 +93,19 @@ await sharp({
   .composite(sprites)
   .png()
   .toFile('qa/atlas.png')
+// The lighthouse collection uses six wider, circular frames.
+const lenses = sharp('art-source/lights.png')
+const meta = await lenses.metadata()
+const cell = Math.round(meta.width / 3)
+if (Math.abs(meta.height / 2 - cell) > 2) throw Error('Expected three by two lens atlas')
+for (const [i, id] of ['day', 'blossom', 'sunset', 'moon', 'aurora', 'lanterns'].entries()) {
+  await lenses
+    .clone()
+    .extract({ left: cell * (i % 3), top: cell * Math.floor(i / 3), width: cell, height: cell })
+    .resize(160)
+    .webp({ quality: 95, alphaQuality: 98 })
+    .toFile('public/art/light-' + id + '.webp')
+}
 const strips = sharp('art-source/chapters.png')
 const { width, height } = await strips.metadata()
 for (const [i, name] of ['forest', 'mine', 'meadow', 'river', 'snow'].entries()) {

@@ -452,6 +452,7 @@ button.plaque:hover {
 }
 .todo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   flex: 1;
   padding-left: 9px;
@@ -1885,5 +1886,7 @@ button.plaque:hover {
   #task {
     bottom: auto;
     top: 70px;
+    max-width: min(204px, 42vw);
+    gap: 5px;
   }
 }

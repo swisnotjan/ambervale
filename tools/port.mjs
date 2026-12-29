@@ -4,7 +4,16 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { play } from './browser.mjs'
 import { sail } from './harbor-balance.ts'
-import { totalBuilt, totalVoyages, project, readyToGild, zones, finalLoad } from '../src/sim/index.ts'
+import {
+  totalBuilt,
+  totalVoyages,
+  project,
+  readyToGild,
+  zones,
+  finalLoad,
+  createGame,
+  planCraft,
+} from '../src/sim/index.ts'
 const touch = process.argv.includes('--touch')
 const { page, go, click, read, verify, imageCheck, shot, reload, fail, close } = await play({
   touch,
@@ -42,6 +51,18 @@ const run = sail('active', 117, 'rotate', 16, (s, phase) => {
     if (z === 'forest' && d.loads === finalLoad) take('voyage', s)
   }
   if (phase === 'shipped' && !snap.gild && readyToGild(s, z)) take('gild', s)
+  // The next load can look complete if both sides are rounded to 10.7k.
+  if (phase === 'shipped' && z === 'forest' && d.loads === 6) {
+    const sim = createGame(s, () => 0.5)
+    assert(sim.focus('mine') && sim.travel('mine'))
+    const bag = sim.s.bag
+    const goal = bag.stone + planCraft(project(sim.s).cost, bag).needs.stone
+    for (let n = 0; n < 3000 && Math.floor(bag.stone / 100) < Math.floor(goal / 100); n++) {
+      sim.hit().drops.forEach(sim.collect)
+    }
+    assert(bag.stone >= 10000 && bag.stone < goal && Math.floor(bag.stone / 100) === Math.floor(goal / 100))
+    take('stone', sim.s)
+  }
 })
 take('fleet', run.s)
 const load = async (name) => {
@@ -126,6 +147,23 @@ try {
   await island()
   await port('exit')
   await field()
+  await load('stone')
+  const foundry = snap.stone
+  const remaining = planCraft(project(foundry).cost, foundry.bag).needs.stone
+  assert.equal(await page.locator('#task .need strong').innerText(), remaining + ' more')
+  await shot('last-stones')
+  await click('task')
+  await click('gather:mine')
+  await field()
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#task .need span')?.innerText !== 'Stone' &&
+      document.querySelector('#sticky').getAttribute('aria-pressed') === 'false',
+  )
+  await page.waitForFunction(
+    (n) => JSON.parse(localStorage.getItem('ambervale/save/v1')).state.bag.stone >= n,
+    foundry.bag.stone + remaining,
+  )
   await load('middle')
   await order()
   await click('ship')

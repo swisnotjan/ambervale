@@ -16,7 +16,9 @@ import { Festival } from './festival'
 import { river, fishColors, fishFins } from './river'
 import Sculptor from './sculpt.worker?worker&inline'
 import { sculpt, unpackMesh, type Prepared } from './source'
-import { zones, type Zone, type Drop, type Strike } from '../sim/contract'
+import { zones, lenses, type Lens, type Zone, type Drop, type Strike } from '../sim/contract'
+import { SkyEffects } from './sky-effects'
+import { timeShift } from './sky'
 
 export type Aim = 'source' | 'special' | 'empty' | 'visitor'
 const metrics: Record<Zone, [number, number, number]> = {
@@ -39,6 +41,8 @@ const sights: Record<Zone, [number, number, number, number]> = {
 export class World {
   gl: T.WebGLRenderer
   scene = new T.Scene()
+  lens: Lens = 'day'
+  private skyFx = new SkyEffects(this.scene)
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
   light: Lighting
   stage!: Stage
@@ -113,6 +117,14 @@ export class World {
     this.special.visible = false
     this.scene.add(this.hero, this.special)
     this.resize()
+  }
+  releaseGraphics() {
+    this.light.dispose()
+    this.light.releaseScene(this.scene)
+    // Drop buffers for pooled models that may be outside the scene graph.
+    for (const geometry of this.models.values()) geometry.dispose()
+    this.water.releaseGraphics()
+    this.loot.releaseGraphics()
   }
   get zone() {
     return this.stage?.zone ?? 'forest'
@@ -189,7 +201,7 @@ export class World {
     if (zone === 'forest' || zone === 'river') shore(s)
     this.water.show(s)
     this.weather.set(zone, s.lamps)
-    this.light.atmosphere(zone, s.ao, s.lamps)
+    this.light.atmosphere(zone, s.ao, s.lamps, this.lens)
     this.surface = new T.Mesh(s.b.finish(), this.light.world)
     this.surface.layers.enable(1)
     this.surface.layers.enable(2)
@@ -626,14 +638,19 @@ export class World {
     this.still += dt * wind
     this.timeOfDay =
       this.zone === 'mine' ? 0 : smooth((0.5 - 0.5 * Math.cos((this.still * TAU) / 297) - 0.41) / 0.59) * 0.91
+    this.timeOfDay = timeShift(this.lens, this.timeOfDay)
     if (!this.light.cached)
       this.parallax.lerp(this.motion ? this.pointer : new T.Vector2(), 1 - Math.exp(-dt * 3.2))
     this.screenShift = mix(this.screenShift, this.targetOffset, this.motion ? 1 - Math.exp(-dt * 11) : 1)
     this.updateCamera()
-    this.water.tick(this.still, dt)
+    this.water.tick(this.still, dt, lenses.indexOf(this.lens))
     this.visitor.update(this.still, dt, this.motion, this.sightseeing ? 18 : this.width / this.scale)
     this.weather.update(dt, wind, this.time, this.gl.getPixelRatio() * this.scale * this.camera.zoom)
-    this.festival.update(this.weather.dots, this.still, this.zone === 'mine' ? 1 : this.timeOfDay)
+    this.festival.update(
+      this.weather.dots,
+      this.still,
+      this.zone === 'mine' || lenses.indexOf(this.lens) >= 3 ? 1 : this.timeOfDay,
+    )
     const t = this.still
     this.drawPresent(t)
     if (this.gilded && !this.sightseeing && !this.friendPlay && this.incoming === -1) {
@@ -737,6 +754,7 @@ export class World {
     }
     this.animateSource(dt)
     this.loot.update(dt, this.bag)
+    this.skyFx.draw(this.lens, this.still, this.weather.dots, this.zone === 'mine')
     this.weather.dots.end()
     this.flash = Math.max(0, this.flash - dt * 0.42)
     this.light.draw(this.scene, this.camera, this.still, wind, this.flash, this.timeOfDay)

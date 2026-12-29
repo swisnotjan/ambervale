@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { zones, type State, type Zone } from '../sim'
+import { zones, lenses, type Lens, type State, type Zone } from '../sim'
+import { SkyEffects } from './sky-effects'
+import { radiance, timeShift } from './sky'
 import type { World } from './world'
 import { clamp, mix, PI, TAU } from './math'
 import { Stage, type Actor } from './set'
@@ -17,6 +19,9 @@ const near = (x: number, to: number, k: number) => (Math.abs(x - to) < 0.00015 ?
  * replace only the chosen district. No second WebGL context is allocated. */
 export class PortScene {
   private scene = new T.Scene()
+  private skyFx = new SkyEffects(this.scene, true)
+  private lens: Lens = 'day'
+  inspecting = false
   private water = tide()
   private stage = new Stage('river', true, 105351, 196608)
   private district = new Map<Zone, Diorama>()
@@ -36,6 +41,7 @@ export class PortScene {
   hover?: Zone
   private scale = 1
   private size = 0
+  private inset = 0
   private toastTime = 0
   private celebration?: Zone
   selected?: Zone
@@ -44,6 +50,7 @@ export class PortScene {
     private state: State,
   ) {
     const s = this.stage
+    this.lens = state.harbor.lens
     headland(s)
     lighthouse(s)
     for (const z of zones) {
@@ -70,6 +77,7 @@ export class PortScene {
       this.gliding.push(m)
     }
     this.atmosphere()
+    world.canvas.addEventListener('webglcontextlost', this.releaseGraphics)
   }
   private mount(stage: Stage): Diorama {
     const root = new T.Mesh(stage.b.finish(), this.world.light.world)
@@ -98,7 +106,13 @@ export class PortScene {
   private atmosphere() {
     const lights = [...this.stage.lamps]
     for (const asset of this.district.values()) lights.push(...asset.stage.lamps)
-    this.world.light.atmosphere('river', this.stage.ao, lights)
+    this.world.light.atmosphere('river', this.stage.ao, lights, this.lens)
+  }
+  viewLight(id: Lens, inspecting = true) {
+    this.inspecting = inspecting
+    if (this.lens === id) return
+    this.lens = id
+    this.world.light.illuminate('river', this.lens)
   }
   repaint(z: Zone) {
     this.remove(this.district.get(z)!)
@@ -147,6 +161,7 @@ export class PortScene {
       goal.set(-0.206, 1.158, -0.712)
       span = Math.max(16.861, (aspect < 0.75 ? 21.127 : 22.276) / aspect)
     }
+    if (this.inspecting) span *= 1 + 0.067 * clamp((aspect - 0.7) * 2) + 0.246 * clamp((590 - h) / 276)
     this.size = near(this.size, span / this.scale, k)
     this.lift = near(this.lift, this.tilt + (z ? 0 : 0.257 * clamp((1.21 - aspect) * 1.3)), k)
     this.direction = near(this.direction, this.target, k)
@@ -161,10 +176,15 @@ export class PortScene {
     )
     cam.lookAt(focus)
     // Keep the 3D focus just above the action strip on a narrow phone.
-    const inset = z ? clamp((57 - 21 * aspect) / h, 0.004, 0.046) : clamp(0.015 + (aspect - 1) * 0.032, 0.0, 0.047)
+    const inset = this.inspecting
+      ? clamp(66 / h, 0.042, 0.107)
+      : z
+        ? clamp((57 - 21 * aspect) / h, 0.004, 0.046)
+        : clamp(0.015 + (aspect - 1) * 0.032, 0.0, 0.047)
     cam.left = -this.size * aspect * 0.5
     cam.right = -cam.left
-    cam.top = this.size * (0.5 - inset)
+    this.inset = near(this.inset, inset, k)
+    cam.top = this.size * (0.5 - this.inset)
     cam.bottom = cam.top - this.size
     cam.zoom = 1.001
     cam.updateProjectionMatrix()
@@ -178,6 +198,14 @@ export class PortScene {
       .project(this.camera)
     return { x: ((1 + t.x) * width) / 2, y: ((1 - t.y) * height) / 2 }
   }
+  beacon() {
+    const { width, height } = this.world
+    const a = this.reusable.set(-0.735, 4.59, 0).project(this.camera)
+    const x = ((1 + a.x) * width) / 2,
+      y = ((1 - a.y) * height) / 2
+    const b = this.reusable.set(-0.735, 1.135, 0).project(this.camera)
+    return { x, y, base: ((1 - b.y) * height) / 2, r: clamp((height / this.size) * 0.83, 12, 100) }
+  }
   private animate(asset: Diorama, t: number) {
     const dots = this.sparkles
     if (this.world.light.cached) asset.root.layers.disable(0)
@@ -190,7 +218,7 @@ export class PortScene {
           mesh.rotation.y = t * 0.851
           const glow = 0.5 + 0.5 * Math.cos((this.direction - mesh.rotation.y) * 2)
           const strength = 0.28 + 0.64 * Math.pow(glow, 11)
-          dots.add(x, y, z, 1.953, 0xffb030, 0.349 + strength * 0.41)
+          dots.add(x, y, z, 1.953, radiance[this.lens], 0.349 + strength * 0.41)
           dots.add(x, y, z, 1.092, 0xffde74, strength, true)
           for (let i = 0; i < 14; i++) {
             const l = 0.47 + i * 0.175
@@ -199,7 +227,7 @@ export class PortScene {
               y,
               z + Math.cos(mesh.rotation.y) * l,
               0.453 + i * 0.084,
-              0xffd669,
+              radiance[this.lens],
               0.194 * (1 - i / 14),
             )
           }
@@ -302,21 +330,30 @@ export class PortScene {
       m.position.set(Math.sin(a) * r, 4.935 + 0.327 * Math.sin(3 * t + i) + i * 0.218, Math.cos(a) * r * 0.759)
       m.rotation.set(0.046 * Math.sin(t * 4.2), a - PI / 2, -0.25 + 0.125 * Math.sin(t * 2 + i))
     }
+    this.skyFx.draw(this.lens, t, this.sparkles)
     this.sparkles.end()
-    const evening = 0.823 * (0.5 - 0.5 * Math.cos((t * TAU) / 104)) ** 3
+    const evening = timeShift(this.lens, 0.823 * (0.5 - 0.5 * Math.cos((t * TAU) / 104)) ** 3)
     const uniforms = this.water.mesh.material.uniforms
     uniforms.time.value = t
+    uniforms.glassIndex.value = lenses.indexOf(this.lens)
     uniforms.evening.value = evening
     this.world.light.draw(this.scene, this.camera, t, motion, 0, evening)
   }
+  private releaseGraphics = () => {
+    this.world.light.releaseScene(this.scene)
+    this.water.dispose()
+  }
   dispose() {
     const w = this.world
+    w.canvas.removeEventListener('webglcontextlost', this.releaseGraphics)
     this.remove(this.coast)
     for (const asset of this.district.values()) this.remove(asset)
     for (const bird of this.gliding) bird.geometry.dispose()
     this.water.dispose()
     this.sparkles.dispose()
-    w.light.atmosphere(w.zone, w.stage.ao, w.stage.lamps)
+    this.skyFx.dispose()
+    w.lens = this.state.harbor.lens
+    w.light.atmosphere(w.zone, w.stage.ao, w.stage.lamps, w.lens)
     this.scene.clear()
   }
 }

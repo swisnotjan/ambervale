@@ -3,12 +3,14 @@ import { Builder, STEM } from './model'
 import { boulder } from './nature'
 import { PI, TAU, hash } from './math'
 import type { Stage } from './set'
+import { reflection } from './sky'
 
 const vert = `varying vec3 wp;
   void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`
 const frag = `
   varying vec3 wp;
   uniform float t, brook;
+  ${reflection}
   uniform vec4 rings[6];
   float h(vec2 p){
     vec3 n=fract(vec3(p.xyx)*vec3(.1031,.1029,.0973));
@@ -49,7 +51,7 @@ const frag = `
       upper+=vec3(.67,.78,.79)*smoothstep(.732,.966,r1*.53+r2*.47);
       float edge=1.-smoothstep(1.315,3.546,abs(x-2.45));
       float upstream=smoothstep(.953,1.06,wp.y);
-      gl_FragColor=vec4(mix(stream,upper,upstream*rim)*(.64+.36*edge),1.);
+      gl_FragColor=vec4(reflectSky(mix(stream,upper,upstream*rim),p,t,r1,white*.16)*(.64+.36*edge),1.);
       return;
     }
     float bank=mix(abs(v.x+.39*v.y-.56*sin(v.y*.61))-4.5-1.09*cos(v.y*.45),7.7+.35*v.y+.64*cos(v.y*.75)-v.x,brook);
@@ -82,6 +84,7 @@ const frag = `
       water+=vec3(.365,.43,.39)*arc*(1.-smoothstep(1.96,2.455,abs(p.x-2.45)))*surf*(1.-fract(t*.53));
     }
     water*=1.-.24*smoothstep(3.,10.,abs(p.x));
+    water=reflectSky(water,p,t,w,ripple);
     gl_FragColor=vec4(water,.613-.141*shallow+.283*(1.-brook)*smoothstep(4.5,5.14,-p.y));
   }`
 /** Waterfall profile built in strips so each column can have its own crest. */
@@ -137,6 +140,7 @@ const brookShader = `
   varying vec3 wp;
   uniform float t;
   uniform sampler2D speck;
+  ${reflection}
   void main(){
     vec2 p=floor(wp.xz*17.)/17.;
     float d=p.x-7.7-.35*p.y-.64*cos(p.y*.75);
@@ -150,7 +154,7 @@ const brookShader = `
     col=mix(col,vec3(.45,.659,.585),shallows*(.37+.24*b));
     col+=vec3(.64,.82,.824)*smoothstep(.729,.94,w);
     col+=vec3(.074,.131,.15)*(1.-smoothstep(.0,.08,abs(w-.556)));
-    gl_FragColor=vec4(col,.653-.095*shallows);
+    gl_FragColor=vec4(reflectSky(col,p,t,w,smoothstep(.71,.95,w)),.653-.095*shallows);
   }`
 /** Cut the reflective shader to the banks instead of shading the viewport beneath terrain. */
 function watercourse(brook: boolean) {
@@ -192,7 +196,7 @@ export class Water {
     fragmentShader: frag,
     transparent: true,
     depthWrite: false,
-    uniforms: { t: { value: 0 }, brook: { value: 0 }, rings: { value: this.cycles } },
+    uniforms: { t: { value: 0 }, brook: { value: 0 }, rings: { value: this.cycles }, glassIndex: { value: 0 } },
   })
   private chute = new T.Mesh(
     cascade(),
@@ -203,7 +207,7 @@ export class Water {
     fragmentShader: brookShader,
     transparent: true,
     depthWrite: false,
-    uniforms: { t: this.mat.uniforms.t, speck: { value: ripples() } },
+    uniforms: { t: this.mat.uniforms.t, speck: { value: ripples() }, glassIndex: this.mat.uniforms.glassIndex },
   })
   private brook = watercourse(true)
   private channel = watercourse(false)
@@ -214,6 +218,12 @@ export class Water {
     this.mesh.position.y = -0.068
     this.mesh.renderOrder = 1
     scene.add(this.mesh, this.chute, this.line)
+  }
+  releaseGraphics() {
+    this.brook.dispose()
+    this.channel.dispose()
+    this.brookMat.uniforms.speck.value.dispose()
+    this.brookMat.dispose()
   }
   show(stage: Stage) {
     this.line.visible = stage.zone === 'river'
@@ -248,9 +258,10 @@ export class Water {
     this.cycles[this.next].set(x, z, 0.075, 0.94)
     this.next = 2 + ((this.next - 1) % 4)
   }
-  tick(t: number, dt: number) {
+  tick(t: number, dt: number, lensIndex: number) {
     if (!this.mesh.visible) return
     this.mat.uniforms.t.value = t
+    this.mat.uniforms.glassIndex.value = lensIndex
     for (let i = 0; i < 2; i++) {
       const radius = (t * 0.43 + i * 0.5) % 1
       const x = this.mat.uniforms.brook.value ? 9.12 : 0

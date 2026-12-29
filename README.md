@@ -28,13 +28,20 @@ There are no deadlines, streaks, accounts or in-game purchases. The game pauses 
 - Find 25 curios in gilded sources. Extra copies earn stars and increase local yields.
 - Fulfill requests for the residents. Every five deliveries light up another region. The fleet brings 30 new requests after the story.
 - Choose your next district at Amberport. Deliver 125 shipments to build and expand the lodge, foundry, bakery, docks and observatory. Choose roof colors, gild your tools and send ships beyond the bay. Voyages keep coming.
+- Visit the lighthouse to try a new sky over the valley. Build five times to craft your first lens. The last one, Lantern tide, is a reward for completing the port and sailing 50 voyages. Try every lens for free before spending supplies.
 
 [Bag](docs/images/bag.webp) · [Orders](docs/images/orders.webp) · [Craft](docs/images/craft.webp) · [Valley map](docs/images/map.webp) · [Curios](docs/images/curios.webp)
 
 <details>
-<summary>See a completed Amberport</summary>
+<summary>See a completed Amberport and the lighthouse collection</summary>
 
 ![All five districts around the beacon](docs/images/amberport.webp)
+
+| Moonrise in the grove | Northern lights over Stillwater |
+| --- | --- |
+| ![Moonrise through a golden oak](docs/images/moonrise.webp) | ![Turquoise and violet reflections on the fishing pond](docs/images/northern-lights.webp) |
+| **At the lighthouse** | **Lantern tide** |
+| ![Choosing a lens to craft](docs/images/lenses.webp) | ![Paper lanterns drift over the island](docs/images/lantern-tide.webp) |
 
 </details>
 
@@ -50,6 +57,7 @@ There are no deadlines, streaks, accounts or in-game purchases. The game pauses 
 | 1–5 | Travel to an unlocked region |
 | B / T / C / K / J | Bag / tools / craft / skills / orders |
 | M / P | Valley map / Amberport after the story |
+| L | Open the lighthouse in Amberport, then preview lenses with 1–6 |
 | H | Photo mode, or save a harbor photo |
 | Esc / F1 | Back or settings / help |
 
@@ -61,7 +69,7 @@ Use a browser with WebGL 2. Sound starts on your first interaction. A downloaded
 
 On the web, choose **Settings → Save for offline play** in supported browsers. Wait for **Ready offline**. To finish installing a new version, open the site online, give the update time to download, then close all Ambervale tabs and reopen it.
 
-Your save belongs to the browser and site, or to the local file. Before changing device, browser, URL or file location, choose **Settings → Save a copy**. Use **Load save** at your destination. Both the new game and the website accept original 1.0 saves. A Beacon order already under way keeps its original price. Existing requests stay on the board until you deliver them.
+Your save belongs to the browser and site, or to the local file. Before changing device, browser, URL or file location, choose **Settings → Save a copy**. Use **Load save** at your destination. Both the new game and the website accept 1.0 and 2.0 saves. A Beacon order already under way keeps its original price. Existing requests stay on the board until you deliver them. The lighthouse recognizes any construction and voyages you have already completed.
 
 ## Development
 
@@ -73,6 +81,8 @@ npm run dev
 ```
 
 `npm run build` type-checks the game, builds the static site in `dist/` and packs `Ambervale.html`. Use `npm run preview` to serve the build locally. For a static host, publish the contents of `dist/` with their relative paths intact. `npm run archive` creates `Ambervale-web.zip` and a complete project bundle, `Ambervale.zip`.
+
+To include the link preview on a public host, set `AMBERVALE_SITE` to the HTTPS directory of your deployment before building. The [cover](docs/images/share.png) is separate from the offline cache.
 
 The prepared sprites are checked in. Run `npm run art` only to cut the [source atlases](art-source/prompts.md) again. Third-party notices are included in [the distribution](public/THIRD_PARTY.txt).
 

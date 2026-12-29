@@ -79,8 +79,12 @@ export interface District {
   work: number
   color: number
 }
+export const lenses = ['day', 'blossom', 'sunset', 'moon', 'aurora', 'lanterns'] as const
+export type Lens = (typeof lenses)[number]
 export interface Harbor {
   focus: Zone
+  lens: Lens
+  collection: Lens[]
   docks: Record<Zone, District>
 }
 export type Work = 'gather' | 'variety' | 'rare' | 'gilded'
@@ -176,6 +180,7 @@ export interface Simulation {
   ship(): boolean
   gild(z: Zone): boolean
   repaint(z: Zone, color: number): boolean
+  fitLens(id: Lens, purchase?: boolean): boolean
   improve(z: Zone): boolean
   learn(id: string): boolean
   toolCost(z: Zone): ToolCost | null

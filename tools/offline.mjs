@@ -92,7 +92,8 @@ try {
     const names = (await caches.keys()).filter((k) => k.startsWith('ambervale:'))
     return (await (await caches.open(names[0])).keys()).length
   })
-  assert.equal(count, known.size - 1)
+  const extras = ['/valley/ambervale-sw.js', '/valley/share.png', '/valley/.nojekyll']
+  assert.equal(count, [...known.keys()].filter((path) => !extras.includes(path)).length)
   await click('close')
   await page.touchscreen.tap(188, 338)
   await page.waitForFunction(() => Number(document.querySelector('#num-wood').textContent) > 0)

@@ -223,3 +223,15 @@ Run `npm run qa:interface` to repeat the English route in a clean browser contex
 ![Help in Ambervale 2.0](audit/v2-14-help.webp)
 
 </details>
+
+## Follow-up at the foundry
+
+The 2.1 review continued into the port. During construction, the stone for the foundry included materials for several recipes. The player had 10,731 of the required 10,752. Both numbers displayed as 10.7k even though the mine still had work to do.
+
+I compared five versions of this card at five viewport sizes. Showing both exact numbers pushed the count past the arrow in a 667 × 375 window. The short count reads **Stone 21 more**. For a target of 10,000 or more, every pickup now changes the missing quantity. Smaller orders keep the familiar pair of numbers. The material list in Orders shows exactly what is still missing.
+
+| Before | After |
+| --- | --- |
+| ![Foundry walls with two rounded stone counts](audit/foundry-before.png) | ![The same 320 by 568 screen with 21 stones missing](audit/foundry-after.png) |
+
+`npm run qa:port` repeats the foundry case and checks that gathering stops with enough stone. At maximum level, the order ledger and delivery message also stop displaying experience rewards.

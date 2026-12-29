@@ -12,6 +12,8 @@ npx playwright install chromium firefox webkit
 npm run qa:release
 npm run qa:access
 npm run qa:routes
+npm run qa:completion
+npm run qa:graphics
 npm run format:check
 ```
 
@@ -24,16 +26,18 @@ The scripts write local diagnostics to `qa/` and `private/`. Those directories a
 | `npm run smoke` | Launch, sound, auto pickup, upgrades, crafting, import, reset, reload and touch rotation with the network disabled |
 | `npm run qa:compat` | Static subdirectory, worker and storage fallbacks, graphics errors, two tabs competing for one save and keyboard navigation |
 | `npm run qa:photo` | Zoom, pan, two exported PNGs, idle controls, shortcuts and return to harvest on desktop and touch |
+| `npm run qa:graphics` | Uses the QA build to cycle five regions and all lighthouse lenses. Interrupts WebGL in the grove, in a friend's game and in the harbor. Checks renderer errors, the recovered image, harvesting and saving on low and high quality |
 | `npm run qa:offline` | An interrupted install, retry, a server shutdown, a cold offline launch, saved progress, music and audio byte ranges |
 | `npm run qa:check` | Builds a separate test edition and checks collection physics, sparks, timed plants, all regions, audio and rendering changes, workshop controls, festival unlocks and 33 viewport sizes |
 | `npm run qa:port` | Plays through the release UI using earned checkpoints. Checks pinning, the first build, a partial load, gilding, the final building, voyages, repainting, photos, camera and persistence |
+| `npm run qa:lenses` | Taps the tower, previews locked and available lenses, checks exact costs, free changes, rotation, saved lighting and coin visibility when returning to the field |
 | `npm run qa:outings` | Plays all five games by reading their visible cues. Checks cancellation, the best score, star awards and reloading by touch and by keyboard or mouse |
 | `npm run qa:interface` | Repeats the [fourteen-step design review](interface.md) from a new game to a return visit. Uses real clicks on the first two orders |
-| `npm run qa:access` | Runs axe-core on 22 states in each viewport, including the late ledger, harbor controls, photography and a friend’s game. Automated checks cannot judge the whole experience |
+| `npm run qa:access` | Runs axe-core on 25 states in each viewport, including the late ledger, lighthouse, harbor controls, photography and a friend’s game. Automated checks cannot judge the whole experience |
 | `npm run qa:routes` | Starts an order in another region, interrupts, reloads, completes the region and checks that a multi-region order stops before traveling or spending |
 | `npm run qa:completion` | Earns the complete collection using the game rules. Checks 22 milestones, additional voyages, unlocked colors and reloading in the shipping UI |
 
-`npm run qa:migrate -- /path/to/Ambervale-web.zip` accepts the [original web archive](https://github.com/swisnotjan/ambervale/releases/download/v1.0.0/Ambervale-web.zip). An optional second argument is a 1.0 save. The script starts a private loopback origin, installs the original game there, interrupts an update and tests the old version offline. It then completes the install, leaves the old scope and starts the updated game without a network connection. The test compares everything already earned, checks English order text and confirms a new hit survives reloading.
+`npm run qa:migrate -- /path/to/Ambervale-web.zip` accepts the [original web archive](https://github.com/swisnotjan/ambervale/releases/download/v1.0.0/Ambervale-web.zip) or the [2.0 release](https://github.com/swisnotjan/ambervale/releases/download/v2.0.0/Ambervale-web.zip). An optional second argument is a save from that version. The script starts a private loopback origin, installs the original game there, interrupts an update and tests the old version offline. It then completes the install, leaves the old scope and starts the updated game without a network connection. The test compares everything already earned, checks English order text and confirms a new hit survives reloading.
 
 ## Full playthroughs
 
@@ -53,12 +57,15 @@ The postgame check starts at the real campaign export. It meets five animals, co
 
 ## Browser run notes
 
+- A mouse run in the English release completed 30 orders with 17,262 strikes, 2,649 aimed sparks, 227 special plants and 11,887 crafted batches. The game clock recorded 5,073 seconds with no time acceleration.
+- The touch run finished all 30 orders with 17,372 strikes, 2,498 aimed sparks, 214 special plants and 11,887 crafted batches. It reached Amberport at 5,160 seconds of game time. Both runs resumed from exported checkpoints after an interruption. The clock excludes time in menus and outside the game.
 - The accelerated keyboard campaign reached the beacon and restored its save after 17,650 hits, 2,160 aimed sparks, 234 plants and 11,887 crafted batches. The game clock recorded 5,251 seconds. This is accelerated game time.
 - The updated trade board took that same save from 17,650 to 19,859 hits for its first 25 deliveries. All five tools reached rank eight at 20,248 hits. The player reached level 42 with the eleven launch milestones.
-- The 1.0 offline upgrade check covered both a new player and a finished profile with 15,176 hits. It retained every previously owned material and the tool and skill levels.
+- The 1.0 offline upgrade check covered both a new player and a finished profile with 15,176 hits. It retained every previously owned material and the tool and skill levels. Two 2.0 cases retained the five districts, their construction progress and the active project. One had 25 shipments and 30,717 hits, the other 75 shipments and 78,879 hits.
 - The viewport matrix covers widths from 320 to 2,560 and heights from 320 to 1,080. It includes a late-game inventory, ports, trade offers, the collection, skill mastery and gilded tools.
-- Automated accessibility scans of 22 desktop and 22 mobile views reported no remaining violations for the rules tested. Manual keyboard checks cover the field, dialogs, zoom, focus and reduced motion.
+- Automated accessibility scans of 25 desktop and 25 mobile views reported no remaining violations for the rules tested. Manual keyboard checks cover the field, dialogs, zoom, focus and reduced motion.
 - Two simulated routes with companion games reached all 22 milestones at 200,188 hits with 25 voyages and 232,234 hits with 75 voyages. In both cases the release interface displayed all 22 awards and launched another voyage. It retained every unlock after reloading.
+- Each graphics run completed 30 visits to Amberport and 180 previews. Geometry, texture and program counts stabilized after the first circuit. Before the fix, leaving the harbor after a WebGL interruption attempted to delete objects belonging to the previous context. Both quality settings now recover through all three interruptions without that error.
 
 See [Balance](balance.md) for controlled experiments and estimated run lengths. [The 1.0 browser results](https://github.com/swisnotjan/ambervale/blob/v1.0.0/docs/testing.md) refer to the launch economy.
 

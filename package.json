@@ -1,6 +1,6 @@
 {
   "name": "ambervale",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Ambervale, a cozy voxel game about gathering, craftsmanship and rebuilding a harbor.",
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
@@ -15,14 +15,16 @@
     "format:check": "prettier --check src tools tests package.json index.html vite.config.ts tsconfig.json",
     "qa:check": "npm run build:qa && npm run qa:browser && npm run qa:layout && npm run qa:workshop && npm run qa:festival",
     "qa:port": "tsx tools/port.mjs && tsx tools/port.mjs --touch",
+    "qa:lenses": "tsx tools/lenses.mjs && tsx tools/lenses.mjs --touch",
     "qa:outings": "tsx tools/outings.mjs && tsx tools/outings.mjs --touch",
-    "qa:release": "npm run check && npm test && npm run build && npm run smoke && npm run qa:compat && npm run qa:photo && npm run qa:offline && npm run qa:check && npm run qa:port && npm run qa:outings && npm run qa:interface",
+    "qa:release": "npm run check && npm test && npm run build && npm run smoke && npm run qa:compat && npm run qa:photo && npm run qa:offline && npm run qa:check && npm run qa:port && npm run qa:lenses && npm run qa:outings && npm run qa:interface",
     "qa:browser": "node tools/interaction.mjs",
     "qa:layout": "node tools/layout.mjs",
     "qa:workshop": "node tools/workshop.mjs",
     "qa:festival": "tsx tools/festival.mjs",
     "capture": "node tools/capture.mjs",
     "qa:timing": "node tools/frametime.mjs",
+    "qa:graphics": "tsx tools/graphics.mjs && tsx tools/graphics.mjs --high",
     "qa:gallery": "tsx tools/gallery.mjs",
     "qa:compat": "node tools/compat.mjs && node tools/tabs.mjs && node tools/keyboard.mjs",
     "qa:keyboard": "node tools/keyboard.mjs",
@@ -42,6 +44,7 @@
     "compare": "tsx tools/balance-compare.ts",
     "pacing": "tsx tools/pacing.ts",
     "harbor": "tsx tools/harbor-balance.ts",
+    "surplus": "tsx tools/surplus.ts",
     "art": "node tools/atlas.mjs",
     "archive": "node tools/archive.mjs"
   },

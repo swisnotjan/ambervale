@@ -5,6 +5,7 @@ import { charges, earnBundle, hearts } from './friends.ts'
 import { homeBonus, project, recordWork, colorways } from './harbor.ts'
 import { launchBills } from './legacy.ts'
 import { offers } from './contracts.ts'
+import { fit } from './lights.ts'
 import {
   canPay,
   craftLimit,
@@ -27,6 +28,7 @@ export * from './contract.ts'
 export * from './harbor.ts'
 export * from './friends.ts'
 export * from './curios.ts'
+export { glass, availableGlass, canFit } from './lights.ts'
 export { locales, items, recipes, orders, firstStep } from './catalog.ts'
 export {
   canPay,
@@ -276,6 +278,7 @@ export function createGame(saved?: unknown, random: () => number = Math.random):
     ship,
     gild,
     repaint,
+    fitLens: (id, purchase = false) => fit(s, id, purchase),
     improve,
     learn,
     toolCost,

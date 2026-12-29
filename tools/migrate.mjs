@@ -1,6 +1,6 @@
 /**
- * Upgrade the real hosted 1.0 game in place, including the cached offline
- * edition. Pass the original Ambervale-web.zip and optionally a v1 save.
+ * Upgrade a real 1.0 or 2.0 web game in place, including the offline
+ * edition. Supply its Ambervale-web.zip and optionally a matching save.
  * The loopback server only returns entries from the two release manifests.
  */
 import http from 'node:http'
@@ -24,6 +24,8 @@ const entries = (f) => new TextDecoder().decode(f['ambervale-sw.js']).match(/rev
 const oldID = entries(launch),
   newID = entries(next)
 assert.notEqual(oldID, newID)
+const priorLanguage = JSON.parse(new TextDecoder().decode(launch['manifest.webmanifest'])).lang
+assert(['ru', 'en'].includes(priorLanguage))
 const type = {
   '.html': 'text/html; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
@@ -51,7 +53,7 @@ const server = http.createServer((req, res) => {
     res.end()
     return
   }
-  if (partial && rel.endsWith('art/harbor.webp')) {
+  if (partial && rel.endsWith('art/light-moon.webp')) {
     res.writeHead(503)
     res.end()
     return
@@ -97,7 +99,7 @@ const install = () =>
   })
 try {
   await go()
-  assert.equal(await page.locator('html').getAttribute('lang'), 'ru')
+  assert.equal(await page.locator('html').getAttribute('lang'), priorLanguage)
   assert(!(await page.evaluate(() => window.game)))
   await click('config')
   await click('offline')
@@ -117,7 +119,8 @@ try {
     await click('close')
   }
   const before = await read()
-  assert(before.state.step >= 1 && !before.state.edition)
+  assert(before.state.step >= 1)
+  assert.equal(before.state.edition, priorLanguage === 'ru' ? undefined : 2)
   await shot('launch')
   live = next
   partial = true
@@ -125,7 +128,7 @@ try {
   assert.equal((await worker()).active, 'activated')
   await ctx.setOffline(true)
   await reload()
-  assert.equal(await page.locator('html').getAttribute('lang'), 'ru')
+  assert.equal(await page.locator('html').getAttribute('lang'), priorLanguage)
   assert.deepEqual((await read()).state.bag, before.state.bag)
   await ctx.setOffline(false)
   partial = false
@@ -151,6 +154,14 @@ try {
   await click('close')
   const after = await read()
   assert.equal(after.state.edition, 2)
+  assert.equal(after.state.harbor.lens, 'day')
+  assert.deepEqual(after.state.harbor.collection, ['day'])
+  if (priorLanguage === 'en') {
+    for (const key of ['curios', 'gilding', 'bonds', 'contracts', 'nodes'])
+      assert.deepEqual(after.state[key], before.state[key], key)
+    assert.deepEqual(after.state.harbor.docks, before.state.harbor.docks)
+    assert.equal(after.state.harbor.focus, before.state.harbor.focus)
+  }
   for (const key of ['step', 'zone', 'coins', 'xp', 'deliveries', 'tools', 'friends']) {
     assert.deepEqual(after.state[key], before.state[key], key)
   }

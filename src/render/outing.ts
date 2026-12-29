@@ -196,6 +196,9 @@ export type Board = { x: number; y: number; span: number }
 export class OutingModels {
   private gleam: Glimmers
   private meshes = new Map<string, T.BufferGeometry>()
+  private releaseGraphics = () => {
+    for (const geo of this.meshes.values()) geo.dispose()
+  }
   private props: { mesh: T.Mesh; shadow: T.Mesh; size: number; opened: number; beat: number }[]
   private time = 0
   private center = new T.Vector3()
@@ -217,6 +220,7 @@ export class OutingModels {
   ) {
     const w = world
     this.gleam = new Glimmers(w.scene)
+    w.canvas.addEventListener('webglcontextlost', this.releaseGraphics)
     this.props = round.spots.map((q) => {
       const mesh = new T.Mesh(this.get(q, false), w.light.fx),
         shadow = contactShadow()
@@ -314,12 +318,13 @@ export class OutingModels {
     this.gleam.end()
   }
   dispose() {
+    this.world.canvas.removeEventListener('webglcontextlost', this.releaseGraphics)
     this.gleam.dispose()
     for (const { mesh, shadow } of this.props) {
       mesh.removeFromParent()
       shadow.removeFromParent()
     }
-    for (const geo of this.meshes.values()) geo.dispose()
+    this.releaseGraphics()
     this.meshes.clear()
   }
 }

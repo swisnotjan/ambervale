@@ -2,6 +2,7 @@ import {
   createGame,
   homeBonus,
   homeIcon,
+  MAX_LEVEL,
   project,
   totalBuilt,
   invited,
@@ -142,6 +143,7 @@ export class Adventure {
       this.sim,
       this.audio,
       (z) => {
+        this.hud.resize()
         this.world.render(0)
         if (z) this.setDistrict(z)
         else this.refresh(false)
@@ -166,7 +168,7 @@ export class Adventure {
   private readMilestones() {
     this.lastLevel = this.sim.level().level
     const s = this.sim.s
-    this.hintGold = s.stats.hits < 16
+    this.hintGold = s.stats.hits < 16 && s.stats.precise === 0
     this.doneFlags = achievements(this.sim).map((a) => a.v >= a.n)
   }
   private get s() {
@@ -202,6 +204,7 @@ export class Adventure {
     this.petDelay = 0
     this.invite = 0
     if (this.inviteButton) this.inviteButton.hidden = true
+    w.lens = this.s.harbor.lens
     w.load(z, this.node.variant, restored(z, this.s.step))
     this.showDecorations()
     w.progress(this.node.hp / this.node.max, gilded(this.node.cleared))
@@ -334,20 +337,21 @@ export class Adventure {
     })
     on('resize', () => {
       this.world.resize()
-      this.hud.resize()
+      if (!this.port.active && !this.activity.active) this.hud.resize()
     })
     w.addEventListener('webglcontextlost', (e) => {
       e.preventDefault()
       this.stop()
       this.persist()
       this.pauseFrame = true
+      this.world.releaseGraphics()
       this.hud.toast('Restoring graphics…', 'tools')
     })
     w.addEventListener('webglcontextrestored', () => {
       this.world.light.shadowDirty = true
       this.pauseFrame = false
       this.world.resize()
-      this.hud.resize()
+      if (!this.port.active && !this.activity.active) this.hud.resize()
     })
     const ui = document.getElementById('ui')!
     document.getElementById('leave-view')!.addEventListener('click', () => this.finishView?.())
@@ -889,6 +893,7 @@ export class Adventure {
       job = b.job
     if (!job) return
     const story = b.order < 0
+    const earnsLevel = g.level().level < MAX_LEVEL
     if (!g.complete(story ? undefined : b.order)) return
     this.cachedReady = false
     this.audio.cue('quest')
@@ -897,7 +902,7 @@ export class Adventure {
     this.refresh()
     this.persist()
     const learned = story && recipes.find((r) => r.step === g.s.step)
-    const reward = '+' + number(job.coins) + ' coins  ·  +' + number(job.xp) + ' XP'
+    const reward = '+' + number(job.coins) + ' coins' + (earnsLevel ? '  ·  +' + number(job.xp) + ' XP' : '')
     if (!job.landmark)
       this.hud.toast(
         learned ? 'Recipe unlocked · ' + items[learned.id].name : reward,

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Scenery } from './scenery'
-import type { Zone } from '../sim/contract'
+import { lenses, type Zone, type Lens } from '../sim/contract'
+import { sideLight, skyLight } from './sky'
 import { clamp, hash, type P3 } from './math'
 
 export type Glow = { p: P3; strength: number; color?: number }
@@ -111,6 +112,7 @@ const vertexShader = `
   }
 `
 const fragmentShader = `
+  ${sideLight}
   uniform highp sampler2DShadow shade;
   uniform sampler2D groundAO, canopy, grain;
   uniform vec3 sky, sun, key, fog;
@@ -161,9 +163,10 @@ const fragmentShader = `
       if(b.w==0.)break;
       vec3 delta=b.xyz-p;
       float sq=dot(delta,delta);
-      float amount=b.w*max(0.,1.-sq/(4.8+mine*18.))*
+      float night=step(2.5,glassIndex);
+      float amount=b.w*max(0.,1.-sq/(4.8+mine*18.+night*7.))*
         (.4+.6*max(0.,dot(n,delta)*inversesqrt(sq+.012)))/(1.+sq*.75);
-      color+=amount*(vColor+.085)*vec3(1.,.61,.19)*(1.+day*1.314);
+      color+=amount*(vColor+.085)*vec3(1.,.61,.19)*(1.+day*1.314+night*.718);
     }
     color*=ao;
     float bounce=(1.-mine)*(1.-snow)*smoothstep(.0,.68,p.y)*(1.-smoothstep(2.6,4.25,p.y));
@@ -171,6 +174,7 @@ const fragmentShader = `
     color+=vec3(.048,.039,.051)*(1.-visibility)*(.43+.32*up);
     color+=vec3(.058,.052,.022)*foliage*(1.-mine)*smoothstep(4.,7.8,p.y)*max(0.,-.76*n.x+.34);
     color+=vec3(.032,.025,.014)*max(0.,1.-length(p.xz)/5.);
+    color=fromGlass(color,p,n,t);
     if(vKind>248.)color=vColor*(1.+.04*sin(t*4.+p.x));
     else if(vKind>193.)color+=vColor*.46;
     float farFog=1.-smoothstep(-15.,-4.0,p.z);
@@ -182,6 +186,8 @@ const fragmentShader = `
 // In a CPU WebGL implementation, keep cast shadows and the sun on moving objects
 // while the full lighting pass (clouds, grit and nine lamps) stays on cached scenery.
 const fastFragment = `
+  ${sideLight}
+  uniform float t;
   uniform highp sampler2DShadow shade;
   uniform vec3 sky, sun, key;
   uniform float pulse, lightCycle, mine, snow, collectLight, castsShade;
@@ -196,6 +202,7 @@ const fastFragment = `
     color+=vec3(.074,.05,.033)*(1.-leaf)*(1.-snow);
     color+=vec3(.035,.035,.038)*(1.-visibility)*(.36+.24*vNormal.y);
     color*=mix(vec3(1.),vec3(.884,.735,.77),lightCycle);
+    color=fromGlass(color,vPos,vNormal,t);
     if(vKind>248.)color=vColor;
     else if(vKind>193.)color+=vColor*.46;
     color+=vColor*(pulse*.44+collectLight*.76+mine*.075)+pulse*vec3(.095,.064,.014)+collectLight*.04;
@@ -384,6 +391,7 @@ export class Lighting {
     shade: val(this.target.depthTexture),
     shadowSize: val(2048),
     lightCycle: val(0),
+    glassIndex: val(0),
     groundAO: val(new ShadeMap().texture()),
     lamps: val(Array.from({ length: 9 }, () => new T.Vector4(0, 0, 0, 0))),
   }
@@ -445,24 +453,40 @@ export class Lighting {
     this.grade.uniforms.px.value.set(1 / w, 1 / h)
     this.grade.uniforms.quality.value = aa
   }
-  atmosphere(zone: Zone, ground: ShadeMap, lights: Glow[]) {
-    const s = season[zone],
+  illuminate(zone: Zone, lens: Lens) {
+    const natural = season[zone],
+      s = lens === 'day' ? natural : skyLight[lens],
       u = this.common,
       g = this.grade.uniforms
+    u.glassIndex.value = lenses.indexOf(lens)
+    // Keep the playable source readable when the key is behind the tree.
+    // Crystals and the fishing float already emit or reflect light.
+    const fill = { day: 0, blossom: 0.025, sunset: 0.088, moon: 0.219, aurora: 0.187, lanterns: 0.179 }
+    this.hero.uniforms.collectLight.value = fill[lens] * (zone === 'forest' || zone === 'meadow' ? 1 : 0.473)
     u.key.value.fromArray(s.key)
     u.sky.value.fromArray(s.sky)
-    u.sun.value.fromArray(s.sun).normalize()
+    // Keep the mine entrance as the source of light, even with a colored lens.
+    if (zone === 'mine' && lens !== 'day') {
+      u.key.value.multiplyScalar(0.705).addScaledVector(new T.Vector3(...natural.key), 0.295)
+      u.sky.value.multiplyScalar(0.463).addScaledVector(new T.Vector3(...natural.sky), 0.374)
+    }
+    u.sun.value.fromArray(zone === 'mine' ? natural.sun : s.sun).normalize()
     u.fog.value.fromArray(s.fog)
     g.edge.value.fromArray(s.rim)
     g.cave.value = u.mine.value = Number(zone === 'mine')
     g.cold.value = u.snow.value = Number(zone === 'snow')
-    u.groundAO.value.dispose()
-    u.groundAO.value = ground.texture()
     this.light.position.copy(u.sun.value).multiplyScalar(36)
     this.light.lookAt(0, 0, 0)
     this.light.updateMatrixWorld()
     u.lightVP.value.multiplyMatrices(this.light.projectionMatrix, this.light.matrixWorldInverse)
     this.backdrop?.invalidate()
+    this.shadowDirty = true
+  }
+  atmosphere(zone: Zone, ground: ShadeMap, lights: Glow[], lens: Lens = 'day') {
+    this.illuminate(zone, lens)
+    const u = this.common
+    u.groundAO.value.dispose()
+    u.groundAO.value = ground.texture()
     this.lights = lights.slice(0, u.lamps.value.length)
     u.lamps.value.forEach((v, i) => {
       const l = lights[i]
@@ -504,6 +528,21 @@ export class Lighting {
     gl.render(scene, cam)
     gl.setRenderTarget(null)
     gl.render(this.screen, this.screenCam)
+  }
+  /** Three's dispose listeners belong to the context that uploaded each
+   * buffer. Detach them while it is lost, before the next context attaches
+   * its own. The scene, material settings and CPU vertex arrays stay live. */
+  releaseScene(scene: T.Scene) {
+    const assets = new Set<{ dispose(): void }>()
+    scene.traverse((node) => {
+      if (node instanceof T.InstancedMesh) assets.add(node)
+      if (node instanceof T.Mesh || node instanceof T.Line || node instanceof T.Points) {
+        assets.add(node.geometry)
+        const materials = Array.isArray(node.material) ? node.material : [node.material]
+        for (const material of materials) assets.add(material)
+      }
+    })
+    for (const asset of assets) asset.dispose()
   }
   dispose() {
     this.backdrop?.dispose()

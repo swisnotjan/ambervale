@@ -81,6 +81,14 @@
           transform: translateX(84%);
         }
       }
+      @media (prefers-reduced-motion: reduce) {
+        #boot {
+          transition: none;
+        }
+        #boot span:before {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>

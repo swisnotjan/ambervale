@@ -1,6 +1,6 @@
 # Ambervale
 
-Исходные атласы созданы встроенным ImageGen. Первый атлас задаёт стилистику для остальных. Для веб-версии иконки нарезаются и выравниваются в `tools/atlas.mjs`.
+Original artwork was generated in ImageGen. The first atlas set the art direction for the collection. `tools/atlas.mjs` turns the sprite sheets into individual web assets.
 
 ## hud.png
 
@@ -114,4 +114,16 @@ Row 2: small beautiful silver bell with a moon opal on a blue ribbon; a covered 
 Row 3: a mechanical golden celestial orrery with a few bright spherical planets on thin wires; a compact cable winch with a large wheel, gears and mounted metal housing; open dark turquoise collector display case with velvet trays holding a ruby stone, golden shell and small carved butterfly; single enchanted golden and teal woodcutter axe with a ruby jewel, head to top RIGHT, hilt slanted to bottom LEFT.
 Row 4: a single finely crafted two-ended gilded pickaxe with teal accents, head at top, grip at lower left; a single finely crafted sickle with gilded crescent blade and teal handle; a single finely crafted golden fishing rod with a teal reel and a red bobber hanging, in a strong diagonal; a single imposing gilded sledgehammer with a square head enhanced with an aquamarine chiseled face and brown wood handle.
 In the last five cells show only ONE fully visible tool each. Every icon counts. Keep items isolated with clear transparent gutters between ALL columns and rows, no visible floor, discs, mounts or written symbols.
+```
+
+## Ambervale 2.1
+
+The six lighthouse icons were generated together with built-in ImageGen. [The atlas cutouts](../tools/atlas.mjs) keep the same centers across previews and gameplay.
+
+### [lights.png](lights.png)
+
+```text
+Make one game-ready transparent PNG SPRITE SHEET, landscape 3:2, six small sparkling inventory icons placed in a rigorous regular 3-column by 2-row layout. A perfect grid of THREE items per row across TWO rows, evenly spaced, equal size. Centers exactly at x=16.67%, 50%, 83.33% of canvas and y=25%, 75%. Each object is a large round magical lighthouse lens, a CIRCULAR GLASS DISC in a thin segmented golden-brass gemstone setting, facing directly towards the viewer. Identical chunky raised gold bezel silhouettes with a few bright rivets, around jewel-like convex glass. A distinct tiny readable vibrant colored sky scene inside each round disc. The glass itself is entirely opaque. The scene must fill the entire inside circle. All cutout silhouettes completely separate with actual clean alpha everywhere between the objects. Occupy about 75% of each cell, generous padding, perfect uniform size. No panels, no letters, no text, no marks outside, no props, no shadows or glow leaking past the edges.
+A beautiful warm, richly shaded, polished painterly PIXEL ART style for an indie fantasy farming game. Each sprite designed on a roughly 48x48 pixel grid with lovely detailed chunky color clusters, then upscaled. Crisp stepped edges and dark chocolate brown pixel outline, deep violet-brown shadows and upper-left warm sun. Each inner icon should read immediately at 38px, with strong shapes, simple designs, luminous glints. Gold outlines must be subtle compared to the scenes, around 10% of diameter.
+Draw exactly this ordered list. Top left: luminous yellow SUN surrounded by a fresh light turquoise daylight sky and bright fluffy white cloud. Top middle: ONE large five-petal coral peach flower against a glowing light candy pink and peach dawn. Top right: large blazing golden sunset sun half dipping beneath the ocean, dramatic orange and vermilion sunset and glinting gold reflection. Bottom left: bold ivory crescent moon in deep cobalt blue sky with tiny bright white stars. Bottom middle: vivid flowing green-turquoise and magenta curtains of the Northern Lights in deep purple sky, very graphic wavy neon bands. Bottom right: ONE orange luminous floating paper sky lantern against a dark wine-purple evening with a tiny burst of festive gold sparks, red top and bottom rim. No extra objects anywhere. Six round lenses, three across, two down. Do not include any grid, scene outside the discs or a colored background.
 ```

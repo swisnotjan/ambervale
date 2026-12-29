@@ -394,11 +394,20 @@ const homecoming = async ({ sleep, press, page, click, info, move }) => {
   await sleep(1121)
   await port('overview')
   await sleep(1094)
+  info('lighthouse')
+  await port('lights')
+  await sleep(556)
+  await port('preview:moon')
+  await sleep(1030)
+  await port('preview:aurora')
+  await sleep(1245)
+  await port('preview:lanterns')
+  await sleep(723)
   await move(0.41, 0.44, 5)
   await page.mouse.down()
   await move(0.606, 0.42, 58)
   await page.mouse.up()
-  await sleep(1732)
+  await sleep(2078)
 }
 function homeSave() {
   let last

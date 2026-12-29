@@ -58,6 +58,26 @@ A launch-style request board allowed a completed campaign stockpile to fill 25 r
 
 The first version of the companion rewards added 41 minutes to a run accepting every invitation. Local bonuses and curio stars now affect the bundles. Stars contribute to appropriate harbor work. Once the bond is full, the invitation is less frequent and the bundle larger. The repeated 32-seed comparison used 115,284 median post-story hits including the five test voyages, versus 135,074 for the direct route. A missed invitation never expires.
 
+## Lighthouse lenses
+
+The [surplus test](../tools/surplus.ts) simulates 108 journeys from a new game to a complete port plus 75 voyages. It uses three control profiles, three spending rules and twelve seeds for each combination. The player rotates districts, upgrades tools and buys gilding when possible. Each column gives a separate median. Times are cumulative hours from the first tree. Stock counts the two most common materials from each of the five regions after the last voyage.
+
+| Player | Lens purchases | 50 builds | Last lens | 75 voyages | Stock |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Active | None | 14.9 | — | 26.2 | 1,054,878 |
+| Active | First chance | 14.9 | 22.3 | 26.2 | 571,286 |
+| Active | Keep a reserve | 14.9 | 22.3 | 26.2 | 570,085 |
+| Auto harvest | None | 17.3 | — | 30.1 | 818,050 |
+| Auto harvest | First chance | 17.4 | 26.2 | 30.1 | 361,458 |
+| Auto harvest | Keep a reserve | 17.4 | 26.5 | 30.1 | 362,932 |
+| Play every invitation | None | 14.7 | — | 26.1 | 1,406,392 |
+| Play every invitation | First chance | 14.8 | 22.2 | 26.2 | 972,078 |
+| Play every invitation | Keep a reserve | 14.8 | 22.1 | 26.1 | 974,272 |
+
+The first rule leaves everything in the bag. The second tries to craft each available lens after every shipment. The third keeps 2,500 coins, 500 units of resin or reeds, and 2,000 units of each other ingredient on hand when buying. None of the policies changes drops, power or the work needed for the next boat.
+
+With active harvesting and immediate purchases, First bloom arrived at 1.9 hours, Golden hour at 3.5, Moonrise at 6.8, Northern lights at 15.5 and Lantern tide at 22.3. We changed the earliest lens to use resin and ore because the lodge was already consuming the wood a new builder could spare. More than 450,000 common materials left the active player's stockpile by voyage 75, with no change in median time to the last building at this precision.
+
 ## Repeat the experiment
 
 ```sh
@@ -65,6 +85,7 @@ npm run compare -- 64
 npm run pacing -- 64
 npm run balance -- 64
 npm run harbor -- 32
+npm run surplus -- 12
 ```
 
 For the shipping game and the long browser runs, see [Testing](testing.md). The [launch balance notes](https://github.com/swisnotjan/ambervale/blob/v1.0.0/docs/balance.md) cover the first release.

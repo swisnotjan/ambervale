@@ -349,8 +349,9 @@ export class Hud {
       const [key, miss] = local ?? need[0]
       const count = s.bag[key],
         amt = count + miss
-      line =
-        art(key) + '<span>' + items[key].name + '</span><strong>' + abbr(count) + ' / ' + abbr(amt) + '</strong>'
+      // Abbreviated totals could read "10.7k / 10.7k" with 21 stones still missing.
+      const progress = amt >= 10000 ? number(miss) + ' more' : number(count) + ' / ' + number(amt)
+      line = art(key) + '<span>' + items[key].name + '</span><strong>' + progress + '</strong>'
     }
     const bust = pjt ? (pjt.voyage ? 'voyage' : homeIcon[order.zone]) : portrait[order.zone]
     html(

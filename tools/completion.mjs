@@ -115,6 +115,8 @@ try {
   await click('close')
   await click('orders')
   await page.locator('[data-do="ship"]').waitFor()
+  const reward = await page.locator('.reward').innerText()
+  assert(reward.includes('+') && !reward.includes('XP'), 'Only spendable rewards at the level cap')
   await shot('fleet')
   await click('ship')
   await click('close')

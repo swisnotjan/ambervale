@@ -210,6 +210,9 @@ export class Loot {
     private rig: CameraRig,
     private onPickup: (drop: Drop, p: ScreenPoint, rare: boolean) => void,
   ) {}
+  releaseGraphics() {
+    for (const geo of this.geo.values()) geo.dispose()
+  }
   get pending() {
     return this.all.map((v) => v.drop)
   }

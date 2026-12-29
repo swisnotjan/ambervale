@@ -35,12 +35,34 @@ for (const size of [180, 192, 512]) {
   if (size !== 180) manifest.icons.push({ src, sizes: size + 'x' + size, type: 'image/png' })
 }
 await fs.writeFile(out('manifest.webmanifest'), JSON.stringify(manifest, null, 2))
+// Share cards need an absolute URL. Local builds and forks have no fixed host.
+let social = ''
+if (process.env.AMBERVALE_SITE) {
+  const site = new URL(process.env.AMBERVALE_SITE)
+  if (site.protocol !== 'https:' || site.username || site.password || site.search || site.hash)
+    throw Error('Use an HTTPS directory for AMBERVALE_SITE')
+  if (!site.pathname.endsWith('/')) site.pathname += '/'
+  const image = new URL('share.png', site)
+  social = `
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Ambervale">
+    <meta property="og:description" content="${manifest.description}">
+    <meta property="og:url" content="${site.href.replaceAll('&', '&amp;')}">
+    <meta property="og:image" content="${image.href.replaceAll('&', '&amp;')}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A sunlit oak and a squirrel in Amber Grove">
+    <meta name="twitter:card" content="summary_large_image">
+    `
+}
 const page = await fs.readFile(out('index.html'), 'utf8')
 await fs.writeFile(
   out('index.html'),
   page.replace(
     '</head>',
-    '<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"></head>',
+    () =>
+      social +
+      '<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"></head>',
   ),
 )
 const source = await fs.readFile('tools/offline-worker.js', 'utf8')
@@ -51,7 +73,7 @@ async function list(folder) {
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
     const rel = folder + entry.name
     if (entry.isDirectory()) await list(rel + '/')
-    else if (entry.isFile() && rel !== 'ambervale-sw.js') {
+    else if (entry.isFile() && rel !== 'ambervale-sw.js' && rel !== 'share.png') {
       files.push(rel)
       version.update(rel).update(await fs.readFile(out(rel)))
     }
@@ -64,3 +86,5 @@ await fs.writeFile(
   'const revision=' + JSON.stringify(revision) + ', files=' + JSON.stringify(files) + ';\n' + source,
 )
 console.log('Web edition · ' + files.length + ' offline files · ' + revision)
+// Crawlers can request the cover without adding a download to the game or its offline cache.
+if (social) await fs.copyFile('docs/images/share.png', out('share.png'))

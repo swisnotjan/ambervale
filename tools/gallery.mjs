@@ -47,37 +47,39 @@ try {
   }, key)
   await go()
   await page.mouse.move(8, 503)
-  await wait(680)
-  await snap('forest')
-  for (const [zone, step, y, taps] of [
-    ['mine', 4, 0.53, 3],
-    ['meadow', 10, 0.51, 0],
-    ['river', 16, 0.53, 0],
-    ['snow', 22, 0.47, 2],
-  ]) {
-    await location(zone, step)
-    await page.mouse.move(width * 0.5, height * y)
-    for (let i = 0; i < taps; i++) {
-      await page.mouse.click(width * 0.5, height * y)
-      await wait(155)
+  if (!process.argv.includes('--lights')) {
+    await wait(680)
+    await snap('forest')
+    for (const [zone, step, y, taps] of [
+      ['mine', 4, 0.53, 3],
+      ['meadow', 10, 0.51, 0],
+      ['river', 16, 0.53, 0],
+      ['snow', 22, 0.47, 2],
+    ]) {
+      await location(zone, step)
+      await page.mouse.move(width * 0.5, height * y)
+      for (let i = 0; i < taps; i++) {
+        await page.mouse.click(width * 0.5, height * y)
+        await wait(155)
+      }
+      await wait(taps ? 550 : 330)
+      await snap(zone)
+      await page.mouse.move(9, 503)
     }
-    await wait(taps ? 550 : 330)
-    await snap(zone)
-    await page.mouse.move(9, 503)
+    for (const [zone, step, name, code] of [
+      ['forest', 13, 'orders', 'KeyJ'],
+      ['meadow', 16, 'bag', 'KeyB'],
+      ['river', 20, 'craft', 'KeyC'],
+      ['river', 22, 'map', 'KeyM'],
+    ]) {
+      await location(zone, step)
+      await page.keyboard.press(code)
+      await page.locator('#panel').waitFor()
+      await wait(620)
+      await snap(name)
+    }
   }
-  for (const [zone, step, name, code] of [
-    ['forest', 13, 'orders', 'KeyJ'],
-    ['meadow', 16, 'bag', 'KeyB'],
-    ['river', 20, 'craft', 'KeyC'],
-    ['river', 22, 'map', 'KeyM'],
-  ]) {
-    await location(zone, step)
-    await page.keyboard.press(code)
-    await page.locator('#panel').waitFor()
-    await wait(620)
-    await snap(name)
-  }
-  const captain = createGame(sail('active', 117, 'rotate', 1).s)
+  const captain = createGame(sail('friends', 117, 'rotate', 15).s)
   for (const [z, color] of [
     ['forest', 0],
     ['mine', 3],
@@ -103,6 +105,39 @@ try {
   await page.locator('[data-port="paint"]').click()
   await wait(462)
   await snap('bakery')
+  const port = (id) => page.locator('[data-port="' + id + '"]').click()
+  await port('overview')
+  await wait(1407)
+  await port('lights')
+  await port('preview:aurora')
+  await page.mouse.move(11, 551)
+  await wait(1732)
+  await snap('lenses')
+  await port('buy:aurora')
+  await port('preview:lanterns')
+  await port('buy:lanterns')
+  await port('overview')
+  await wait(1676)
+  await snap('lantern-tide')
+  await port('lights')
+  await port('preview:moon')
+  await port('buy:moon')
+  await port('exit')
+  await page.mouse.move(5, 501)
+  await wait(1150)
+  await snap('moonrise')
+  await page.keyboard.press('Digit4')
+  await page.waitForFunction(() => document.body.dataset.place === 'river' && !document.querySelector('.veil'))
+  await wait(732)
+  await page.keyboard.press('KeyP')
+  await page.waitForSelector('#port:visible')
+  await port('lights')
+  await port('preview:aurora')
+  await port('use:aurora')
+  await port('exit')
+  await page.mouse.move(10, 487)
+  await wait(870)
+  await snap('northern-lights')
   verify()
 } catch (error) {
   await fail(error)

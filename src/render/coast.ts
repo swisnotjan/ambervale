@@ -5,6 +5,7 @@ import { type Builder, LEAF } from './model'
 import { daisy, flowers, pine, tuft } from './nature'
 import { type Stage } from './set'
 import { fence, lampPost } from './timber'
+import { reflection } from './sky'
 
 /** Poses for the five plots on the headland. A local +Z always points out the front door. */
 export const plots: Record<Zone, { x: number; y: number; z: number; yaw: number; paint: number }> = {
@@ -340,6 +341,7 @@ export function tide() {
     uniforms: {
       time: { value: 0 },
       evening: { value: 0 },
+      glassIndex: { value: 0 },
       coast: { value: wet },
       boat: { value: new T.Vector3() },
     },
@@ -352,6 +354,7 @@ export function tide() {
     `,
     fragmentShader: `
       uniform float time,evening;
+      ${reflection}
       uniform sampler2D coast;
       uniform vec3 boat;
       varying vec3 p;
@@ -394,6 +397,7 @@ export function tide() {
         col=mix(col,vec3(.876,1.,.945),clamp(foam+outer*.79+glint*.377+wake,.0,1.));
         col+=vec3(1.,.938,.734)*sun*(.197+band*.374);
         col*=mix(vec3(1.),vec3(.635,.63,.87),evening);
+        col=reflectSky(col,loc,t,r,sun);
         col*=1.-smoothstep(8.,23.,length(loc))*.177;
         gl_FragColor=vec4(col,1.);
       }
